@@ -1,6 +1,7 @@
 # Terminal environment: zsh (or bash, see bashHook), CLI tools, direnv, nh.
 # Where an OS image owns ~/.bashrc, bashHook.execZsh keeps that file as the login
 # environment and continues every interactive terminal in zsh.
+{ nixIndexPackages }:
 {
   config,
   lib,
@@ -63,7 +64,10 @@ in
               extraArgs = "--keep 5";
             };
           };
-          nix-index.enable = true;
+          nix-index = {
+            enable = true;
+            package = nixIndexPackages.${pkgs.stdenv.hostPlatform.system}.nix-index-with-db;
+          };
           ripgrep.enable = true;
           ripgrep-all.enable = true;
           starship.enable = true;

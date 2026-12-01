@@ -17,7 +17,9 @@
     ./ai.nix
     ./azure.nix
     ./certs.nix
-    ./cli.nix
+    (inputs.nixpkgs.lib.modules.importApply ./cli.nix {
+      nixIndexPackages = inputs.nix-index-database.packages;
+    })
     ./dev.nix
     ./flatpak.nix
     ./git.nix

@@ -51,6 +51,14 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
 
+    # Weekly prebuilt nix-index database (command-not-found lookups without a local index run).
+    # Only its nix-index-with-db package is used (home/cli.nix); its Home Manager module
+    # would enable nix-index for every user.
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # Development
     lazyvim.url = "github:pfassina/lazyvim-nix";
 
