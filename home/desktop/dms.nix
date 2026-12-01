@@ -62,9 +62,9 @@ let
     idle = {
       ac = {
         lock = 5 * 60;
-        screenOff = 10 * 60;
+        screenOff = 15 * 60;
         suspend = 30 * 60;
-        screenOffLocked = 60;
+        screenOffLocked = 10 * 60;
       };
       battery = {
         lock = 60;
