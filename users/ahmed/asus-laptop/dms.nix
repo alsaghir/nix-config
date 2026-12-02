@@ -22,15 +22,11 @@ let
   clock = "dw_1794843642879_yxovj2l9a";
   systemMonitor = "dw_1794843747110_p3mp8c4pv";
 
-  # Top-right corner: offsets (px) from the right/top edge, as laid out on a 2560x1440 screen.
-  reference = {
-    width = 2560;
-    height = 1440;
-  };
-  topRight = size: rightOffset: {
+  # Top-right corner; x/y are fractions of the screen from the right/top edge.
+  topRight = size: x: {
     _synced = size // {
-      x = rightOffset / (reference.width * 1.0);
-      y = 60 / (reference.height * 1.0);
+      inherit x;
+      y = 1.0 / 24;
       anchorX = "end";
     };
   };
@@ -83,11 +79,11 @@ in
         ${clock} = topRight {
           width = 200;
           height = 200;
-        } 110;
+        } 0.04296875;
         ${systemMonitor} = topRight {
           width = 320;
           height = 480;
-        } 350;
+        } 0.13671875;
       };
       desktopWidgetGridSettings.DP-1 = {
         enabled = true;
