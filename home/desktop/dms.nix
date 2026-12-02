@@ -9,7 +9,7 @@
 # Niri keybindings and commands
 # niri msg action show-hotkey-overlay
 
-{ pluginRegistry, qt6ctKdeAur }:
+{ qt6ctKdeAur }:
 {
   config,
   lib,
@@ -29,14 +29,6 @@ let
     patches = (oldAttrs.patches or [ ]) ++ [ "${qt6ctKdeAur}/qt6ct-shenanigans.patch" ];
     buildInputs = oldAttrs.buildInputs ++ [ pkgs.kdePackages.qqc2-desktop-style ];
   });
-
-  location = {
-    name = "القاهرة";
-    # Strings: Nix prints floats with 6 significant digits.
-    latitude = "30.0443879";
-    longitude = "31.2357257";
-  };
-  wallpaperCycleSeconds = 3 * 60;
 in
 {
   options.nixConfig.desktop.dms.enable =
@@ -103,67 +95,11 @@ in
       enableAudioWavelength = true;
       enableCalendarEvents = true;
       managePluginSettings = true;
-      systemd = {
-        enable = false; # Systemd service for auto-start
-        restartIfChanged = true; # Auto-restart dms.service when dank-material-shell changes
-      };
-      # settings.json is not generated: see writableConfigs above.
-      # session.json stays generated (read-only): it also holds runtime state (current wallpaper,
-      # launcher history) that would make the repo noisy. Skip runtime state keys here
-      # (monitorWallpapers, launcherQueryHistory, configVersion).
-      session = {
-        weatherLocation = location.name;
-        weatherCoordinates = "${location.latitude},${location.longitude}";
-        # App ids as DMS records them when pinning (`dms ipc call settings dumpSession`); they are the
-        # apps' StartupWMClass or desktop ids.
-        dockPins.dock = [
-          "firefox"
-          "com.mitchellh.ghostty"
-          "github-copilot-app"
-          "BiglyBT Extreme Mod"
-          "microsoft-edge"
-          "code"
-          "thunderbird"
-        ];
-        wallpaperPath = "${config.home.homeDirectory}/Pictures/wallpapers/1351306.png";
-        wallpaperCyclingEnabled = true;
-        wallpaperCyclingInterval = wallpaperCycleSeconds;
-        perMonitorWallpaper = true;
-        wallpaperTransition = "random";
-        includedTransitions = [
-          "fade"
-          "wipe"
-          "disc"
-          "stripes"
-          "iris bloom"
-          "pixelate"
-          "portal"
-        ];
-
-        # One entry per display of this host (nixConfig.displays)
-        monitorCyclingSettings = lib.mapAttrs (_: _: {
-          enabled = true;
-          mode = "interval";
-          interval = wallpaperCycleSeconds;
-        }) config.nixConfig.displays;
-      };
-      clipboardSettings = {
-        clearAtStartup = true;
-        disabled = false;
-        disableHistory = false;
-        disablePersist = true;
-      };
-
-      # nix eval github:duxlabs-dev/dux-plugin-registry#packages.x86_64-linux --apply builtins.attrNames
-      plugins = {
-        mediaPlayer = {
-          enable = true;
-          src = pluginRegistry.packages.${pkgs.stdenv.hostPlatform.system}.mediaPlayer;
-          settings = {
-            preferredSource = "spotify";
-          };
-        };
-      };
+      # Started by niri (spawn-at-startup in config.kdl), not by its systemd unit (off by default).
+      # settings.json is not generated: see writableConfigs above. session.json and plugins are,
+      # from the user's host profile (e.g. users/ahmed/asus-laptop/dms.nix): session.json also holds
+      # runtime state (current wallpaper, launcher history) that would make the repo noisy. Skip
+      # runtime state keys there (monitorWallpapers, launcherQueryHistory, configVersion).
     };
 
     home.sessionVariables = {

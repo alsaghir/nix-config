@@ -1,5 +1,5 @@
 # ahmed on asus-laptop (desktops: registry.nix): personal apps, Flatpak, AI CLIs, personal SSH keys.
-{ ... }:
+{ inputs, ... }:
 {
   lib,
   pkgs,
@@ -11,7 +11,9 @@ in
 {
   imports = [
     ./justfile.nix
-    ./dms-widgets.nix
+    (inputs.nixpkgs.lib.modules.importApply ./dms.nix {
+      pluginRegistry = inputs.dms-plugin-registry;
+    })
   ];
 
   nixConfig = {
