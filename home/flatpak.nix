@@ -31,14 +31,7 @@
 
       # Only manage declared packages/remotes (default). Switch to true to prune
       # anything installed manually.
-      # uninstallUnmanaged = true;
-
-      # Example global overrides (customize later):
-      # overrides.global = {
-      #   Environment = {
-      #     GTK_THEME = "Adwaita:dark"; This corrupts env, do not use globally
-      #   };
-      # };
+      uninstallUnmanaged = false;
 
       overrides = {
         global = {
@@ -60,6 +53,8 @@
               "org.gtk.vfs.*"
             ];
           };
+          # No GTK_THEME here: set globally (e.g. "Adwaita:dark") it corrupts the apps' environment;
+          # set it per app (overrides.<app-id>) if one needs it.
           Environment = {
             # Wrong cursor in flatpaks fix
             XCURSOR_PATH = "/run/host/user-share/icons:/run/host/share/icons";
@@ -68,7 +63,6 @@
           };
         };
       };
-      uninstallUnmanaged = false;
     };
 
     # This makes the Flatpak install/update run in the background

@@ -30,14 +30,15 @@ in
       glycin-thumbnailer # image thumbnails (same picks as the nixpkgs GNOME module)
       gst-thumbnailers # audio/video thumbnails
       libnotify # notify-send: shell notification previews and scripts
+      gnome-calculator
+      gnome-tecla # keyboard layout viewer
+
+      nirimod # niri settings GUI; edits the repo-linked config.kdl like any other editor
+      xwayland-satellite # niri spawns it on demand for X11 apps
 
       # Qt client-side decorations (QT_WAYLAND_DECORATION in config.kdl).
       qadwaitadecorations
       qadwaitadecorations-qt6
-      nirimod
-      xwayland-satellite # niri spawns it on demand for X11 apps
-      gnome-tecla
-      gnome-calculator
     ];
 
     xdg.portal = {

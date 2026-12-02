@@ -32,7 +32,7 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      # Optional low-latency tuning; remove if undesired
+      # Low latency: 256-sample quantum at 48 kHz ≈ 5.3 ms (128–1024 as apps request).
       extraConfig.pipewire."92-low-latency" = {
         "context.properties" = {
           "default.clock.rate" = 48000;

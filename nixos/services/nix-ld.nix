@@ -18,7 +18,8 @@ in
     # https://github.com/NixOS/nixpkgs/issues/240444#issuecomment-1988645885
     programs.nix-ld.enable = true;
 
-    # Use only the AppImage multiPkgs list
+    # The libraries AppImages and Steam-runtime binaries link against (their FHS envs' multiPkgs).
+    # A binary failing with a missing .so: `ldd <binary> | grep "not found"`, add its package below.
     programs.nix-ld.libraries =
       (ai.multiPkgs pkgs)
       ++ (sr.multiPkgs pkgs)
@@ -26,13 +27,5 @@ in
         pkgs.libsecret
         pkgs.nspr
       ];
-
-    # If you ALSO want targetPkgs in there (usually not necessary):
-    # programs.nix-ld.libraries = (ai.multiPkgs pkgs) ++ (ai.targetPkgs pkgs);
-
-    # If you want to extend it with extra libs:
-    # programs.nix-ld.libraries =
-    #   (ai.multiPkgs pkgs)
-    #   ++ [ pkgs.openssl ];
   };
 }

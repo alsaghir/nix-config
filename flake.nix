@@ -55,11 +55,6 @@
     # Development
     lazyvim.url = "github:pfassina/lazyvim-nix";
 
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Personal: private AI instructions (fetched with the sops GitHub token, home/git.nix).
     ai-rules = {
       url = "git+https://github.com/alsaghir/ai-rules.git";
@@ -71,7 +66,7 @@
     { self, nixpkgs, ... }@inputs:
     let
       lib = import ./lib { inherit (nixpkgs) lib; };
-      customOverlays = (import ./overlays) ++ [ inputs.rust-overlay.overlays.default ];
+      customOverlays = import ./overlays;
       supportedSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -170,17 +165,6 @@
           home-server = import ./tests/home-server.nix {
             pkgs = nixpkgs.legacyPackages.${system};
             nixosConfiguration = homeServer;
-          };
-        }
-      );
-
-      devShells = forAllSystems (
-        system:
-        import ./devshells {
-          pkgs = import nixpkgs {
-            inherit system;
-            overlays = customOverlays;
-            config = lib.nixpkgsConfig;
           };
         }
       );
