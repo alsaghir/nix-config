@@ -37,6 +37,10 @@
       userModules = {
         ahmed = [ ];
       };
+      # Desktops (lib/desktops.nix): enables their NixOS and Home Manager halves for every user here.
+      desktops = [
+        "niri"
+      ];
       # Overlays for this host only, on top of the global overlays/default.nix.
       # Applied to both its NixOS and Home Manager package sets.
       extraOverlays = [ ./overlays/github-copilot-app-igpu ];
@@ -53,6 +57,7 @@
       userModules = {
         ahmed = [ ];
       };
+      desktops = [ "gnome" ];
     };
   };
 }

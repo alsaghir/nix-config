@@ -39,8 +39,7 @@ in
 
   programs.home-manager.enable = true;
 
-  # Default flake for nh (NH_FLAKE) and the justfile recipes.
-  programs.nh.flake = "${config.home.homeDirectory}/Projects/nix-config";
+  nixConfig.checkout = "${config.home.homeDirectory}/Projects/nix-config";
 
   sops = {
     age.keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";

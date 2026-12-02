@@ -13,12 +13,9 @@
   nixConfig = {
     # Firmware (BIOS 3603, the last) panics Linux booted via UEFI: initrd is never loaded.
     core.boot.loader = "grub-bios";
-    desktop.gnome = {
+    desktop.gnome.remoteDesktop = {
       enable = true;
-      remoteDesktop = {
-        enable = true;
-        sopsFile = ./rdp.yaml;
-      };
+      sopsFile = ./rdp.yaml;
     };
     services.openssh.enable = true;
   };

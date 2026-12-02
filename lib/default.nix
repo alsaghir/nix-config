@@ -69,10 +69,12 @@ let
       modules =
         sharedModules
         ++ [
+          ./desktops.nix
           ./displays.nix
           ./users.nix
           {
             nixConfig = {
+              desktops = lib.mkDefault (hostCfg.desktops or [ ]);
               displays = lib.mkDefault (hostCfg.displays or { });
               users = lib.mkDefault (
                 lib.genAttrs (builtins.attrNames hostCfg.userModules) (u: registry.users.${u})
@@ -133,11 +135,18 @@ let
               in
               sharedModules
               ++ [
+                ./desktops.nix
                 ./displays.nix
+                ./writable-configs.nix
                 {
                   home.username = lib.mkDefault userCfg.username;
                   home.homeDirectory = lib.mkDefault userCfg.homeDirectory;
+                  nixConfig.desktops = lib.mkDefault (hostCfg.desktops or [ ]);
                   nixConfig.displays = lib.mkDefault (hostCfg.displays or { });
+                  # users/<user>/<host>/config, as a path inside the repo (the clone mirrors it).
+                  nixConfig.writableConfigDir = lib.mkDefault (
+                    lib.removePrefix "./" (lib.path.removePrefix ../. hostProfile) + "/config"
+                  );
                 }
                 (
                   if builtins.pathExists (userProfile + "/default.nix") then

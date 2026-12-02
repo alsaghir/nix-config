@@ -38,7 +38,9 @@ let
 in
 {
   options.nixConfig.desktop.gnome = {
-    enable = lib.mkEnableOption "the GNOME desktop with GDM";
+    enable = lib.mkEnableOption "the GNOME desktop with GDM" // {
+      default = lib.elem "gnome" config.nixConfig.desktops;
+    };
     remoteDesktop = {
       enable = lib.mkEnableOption "headless RDP login to GNOME (gnome-remote-desktop, system mode)";
       sopsFile = lib.mkOption {

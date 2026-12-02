@@ -1,8 +1,8 @@
-# Ahmed's recipes on every host. nh finds the flake via NH_FLAKE (programs.nh.flake in
-# ./default.nix) and the configuration via the current hostname / user@hostname.
+# Ahmed's recipes on every host. nh finds the flake via NH_FLAKE (set from nixConfig.checkout,
+# home/checkout.nix) and the configuration via the current hostname / user@hostname.
 { config, ... }:
 let
-  flake = config.programs.nh.flake;
+  flake = config.nixConfig.checkout;
   jetbrains = "${config.home.homeDirectory}/.local/share/JetBrains/Toolbox/apps";
 in
 {

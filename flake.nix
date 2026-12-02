@@ -22,13 +22,6 @@
     };
 
     # Desktop
-    # Only used for its home-manager `programs.niri.settings` module;
-    # the niri package itself comes from nixpkgs (binary-cached).
-    niri = {
-      url = "github:sodiboo/niri-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Dux Modular Shell (formerly DankMaterialShell). Its home-manager module
     # is the only one supporting declarative settings/session/plugin settings.
     dms = {
@@ -166,6 +159,11 @@
             inherit (inputs) home-manager sops-nix;
           };
           lint = self.lib.mkLintCheck nixpkgs.legacyPackages.${system} ./.;
+          niri-config = nixpkgs.legacyPackages.${system}.callPackage ./ci/niri-config.nix { } ./. (
+            nixpkgs.lib.filter (home: home.pkgs.stdenv.hostPlatform.system == system) (
+              builtins.attrValues self.homeConfigurations
+            )
+          );
         }
         # VM test (needs KVM): only on the host's own platform.
         // nixpkgs.lib.optionalAttrs (system == homeServer.pkgs.stdenv.hostPlatform.system) {

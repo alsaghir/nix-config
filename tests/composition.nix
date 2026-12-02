@@ -24,6 +24,10 @@ let
       first = {
         inherit system;
         primaryUser = "friend";
+        desktops = [
+          "niri"
+          "gnome"
+        ];
         displays."eDP-1" = {
           width = 1920;
           height = 1080;
@@ -117,6 +121,13 @@ assert second.home.sessionVariables.PROFILE_HOST == "registry";
 assert first.nixConfig.displays."eDP-1".scale == 1.25;
 assert first.nixConfig.displays."eDP-1".refresh == null;
 assert third.nixConfig.displays == { };
+assert
+  first.nixConfig.desktops == [
+    "niri"
+    "gnome"
+  ];
+assert third.nixConfig.desktops == [ ];
+assert first.nixConfig.writableConfigDir == "tests/fixtures/users/friend/first/config";
 assert lib.hasSuffix ".drv" homes."friend@first".activationPackage.drvPath;
 assert lib.hasSuffix ".drv" homes."friend@second".activationPackage.drvPath;
 assert lib.hasSuffix ".drv" homes."guest@first".activationPackage.drvPath;
@@ -133,6 +144,17 @@ assert
       ];
     }).config.nixConfig.displays."eDP-1".width
   ).success;
+assert
+  !(builtins.tryEval (
+    lib.deepSeq
+      (lib.evalModules {
+        modules = [
+          ../lib/desktops.nix
+          { nixConfig.desktops = [ "dms" ]; }
+        ];
+      }).config.nixConfig.desktops
+      true
+  )).success;
 assert !(builtins.tryEval missingProfile."ghost@first".config.home.username).success;
 assert
   pkgs.stdenv.hostPlatform.isLinux
@@ -149,7 +171,8 @@ assert
     && systemConfig.pkgs.stdenv.hostPlatform.system == system
     && !systemConfig.config.nix.channel.enable
     # all nixos/ modules import cleanly, are off unless enabled, and take host parameters
-    && !systemConfig.config.programs.niri.enable
+    # registry desktops enable their modules; the host's own `enable = false` wins
+    && systemConfig.config.programs.niri.enable
     && !systemConfig.config.services.desktopManager.gnome.enable
     && !systemConfig.config.services.openssh.enable
     && systemConfig.config.boot.loader.systemd-boot.enable

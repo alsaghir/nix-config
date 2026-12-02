@@ -1,0 +1,74 @@
+// niri config for ahmed@asus-laptop. Native and writable: ~/.config/niri/config.kdl links here
+// (nixConfig.writableConfigs), so edit it in place; niri reloads it on save.
+// Checked by `nix flake check` (niri validate). Reference: https://yalter.github.io/niri/
+
+input {
+    keyboard {
+        // English + Arabic; switch with Mod+Shift+Space (bind below) or click the DMS bar widget.
+        // Not an xkb grp:* toggle: Alt+Shift would also fire on Alt+Shift+Arrow (window moves).
+        //
+        // Names come from xkeyboard-config (pinned via nixpkgs). `localectl list-x11-keymap-*`
+        // doesn't work on NixOS (no /etc/X11/xkb); read the list directly:
+        //   X=$(nix build nixpkgs#xkeyboard-config --print-out-paths --no-link)/share/X11/xkb/rules/evdev.lst
+        //   awk '/^! layout/{f=1;next} /^!/{f=0} f' $X | less                # all layouts
+        //   awk '/^! variant/{f=1;next} /^!/{f=0} f && $2=="ara:"' $X        # variants of one layout
+        // Preview on a drawn keyboard: nix run nixpkgs#gnome-tecla -- ara+mac
+        // Arabic variants: basic (standard QWERTY-based/Windows Arabic, what Arabic-printed laptop
+        // keys use; Q=ض A=ش Z=ئ), digits, azerty, azerty_digits, buckwalter, mac, mac-phonetic, olpc.
+        xkb {
+            layout "us,ara"
+            // One entry per layout, by position; "" = the layout's default.
+            variant ",basic"
+        }
+    }
+    focus-follows-mouse max-scroll-amount="60%"
+}
+
+layout {
+    // Left/right struts make the neighbouring column peek into the outer gaps.
+    struts {
+        left 1
+        right 1
+    }
+    // Empty: windows pick their own initial width.
+    default-column-width {}
+}
+
+environment {
+    // QT_QPA_PLATFORMTHEME comes from Home Manager's qt module (home/desktop/niri.nix).
+    QT_WAYLAND_DECORATION "adwaita"
+    // Lets Electron/Chromium apps autodetect gnome-libsecret without per-app flags. Keeps the
+    // "niri:" prefix so niri-aware tools (portals, DMS) still match; bare "GNOME" would turn on
+    // GNOME-isms in some libadwaita apps.
+    XDG_CURRENT_DESKTOP "niri:GNOME"
+}
+
+binds {
+    // The only bind DMS's binds.kdl lacks; DMS's keybind GUI edits dms/binds.kdl.
+    Mod+Shift+Space hotkey-overlay-title="Switch Keyboard Layout" { switch-layout "next"; }
+}
+
+spawn-at-startup "dms" "run"
+
+recent-windows {
+    // Larger Alt-Tab previews: niri's switcher has no app icons, so make contents readable.
+    // max-height lifts niri's default of 480 (1080 = 0.75 × 1440p); niri default max-scale is 0.5.
+    previews {
+        max-height 1080
+        max-scale 0.75
+    }
+}
+
+// Generated read-only from hosts/<host>/displays.nix, which also drives the login screen and kanshi.
+include "displays.kdl"
+
+// Written by DMS from its settings (as in DMS's own config template); included last so they win.
+// Not dms/outputs.kdl: monitors come from displays.kdl above.
+include optional=true "dms/colors.kdl"
+include optional=true "dms/layout.kdl"
+include optional=true "dms/alttab.kdl"
+include optional=true "dms/binds.kdl"
+include optional=true "dms/cursor.kdl"
+include optional=true "dms/input.kdl"
+include optional=true "dms/windowrules.kdl"
+include optional=true "dms/wpblur.kdl"

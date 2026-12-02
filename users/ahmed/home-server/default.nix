@@ -4,8 +4,6 @@
 { ... }:
 {
   nixConfig = {
-    desktop.gnome.enable = true;
-
     # Age key: sops.age.keyFile in ../default.nix.
     ssh-keys = {
       sopsFile = ./ssh-keys.yaml;

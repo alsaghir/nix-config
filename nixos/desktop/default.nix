@@ -1,4 +1,4 @@
-# Off by default; a host enables one desktop (e.g. nixConfig.desktop.niri), which enables the rest.
+# Off by default; a desktop listed in the registry (lib/desktops.nix) enables itself and its parts.
 {
   imports = [
     ./common.nix

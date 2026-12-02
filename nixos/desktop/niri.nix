@@ -5,7 +5,10 @@ let
 in
 {
   options.nixConfig.desktop.niri.enable =
-    lib.mkEnableOption "the niri desktop (with the DMS greeter)";
+    lib.mkEnableOption "the niri desktop (with the DMS greeter)"
+    // {
+      default = lib.elem "niri" config.nixConfig.desktops;
+    };
 
   config = lib.mkIf cfg.enable {
     # The rest of this desktop; each can still be switched off individually.

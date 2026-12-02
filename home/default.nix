@@ -8,12 +8,11 @@
 {
   imports = [
     inputs.dms.homeModules.dank-material-shell
-    inputs.dms.homeModules.niri
     inputs.lazyvim.homeManagerModules.default
-    inputs.niri.homeModules.niri
     inputs.nix-flatpak.homeManagerModules.nix-flatpak
 
     ./justfile.nix
+    ./checkout.nix
     ./ai.nix
     ./azure.nix
     ./certs.nix
@@ -30,10 +29,8 @@
     ./desktop/gnome.nix
     (inputs.nixpkgs.lib.modules.importApply ./desktop/dms.nix {
       pluginRegistry = inputs.dms-plugin-registry;
-    })
-    (inputs.nixpkgs.lib.modules.importApply ./desktop/niri.nix {
       qt6ctKdeAur = inputs.qt6ct-kde-aur;
-      inherit (inputs.niri.lib) kdl;
     })
+    ./desktop/niri.nix
   ];
 }

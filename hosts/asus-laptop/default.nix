@@ -10,7 +10,6 @@
   ];
 
   nixConfig = {
-    desktop.niri.enable = true;
     hardware = {
       asus = {
         enable = true;

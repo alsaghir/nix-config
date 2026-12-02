@@ -60,19 +60,28 @@ nothing until it is enabled. Hosts and user profiles only switch features on:
 
 ```nix
 # hosts/<host>/default.nix                # users/<user>[/<host>]/default.nix
-nixConfig.desktop.niri.enable = true;     nixConfig.desktop.niri.enable = true;
-nixConfig.services.jellyfin = {           nixConfig.cli.enable = true;
+nixConfig.hardware.bluetooth.enable = true;  nixConfig.cli.enable = true;
+nixConfig.services.jellyfin = {
   enable = true;
   mediaDirs.movies = "/mnt/media/Movies";
 };
 ```
 
+Desktops are the exception: each has a NixOS half and a Home Manager half that only work
+together, so a host lists them once in the registry (`hosts.<host>.desktops = [ "niri" ];`,
+schema in `lib/desktops.nix`), which turns on both halves for every user of that host. A user
+or host opts out with `nixConfig.desktop.<name>.enable = false`.
+
 Option path = file path: `nixos/hardware/bluetooth.nix` → `nixConfig.hardware.bluetooth`,
 `home/desktop/niri.nix` → `nixConfig.desktop.niri`. A desktop enables its parts with
-`lib.mkDefault` (so `nixConfig.desktop.dms.enable = false` still works). `nixos/core/`
-and `home/justfile.nix` are always on; core takes host parameters such as
+`lib.mkDefault` (so `nixConfig.desktop.dms.enable = false` still works). `nixos/core/`,
+`home/justfile.nix` and `home/checkout.nix` are always on; core takes host parameters such as
 `nixConfig.core.boot.loader` (`systemd-boot` default, or `grub-bios` for firmware that
-cannot boot Linux via UEFI). A setting that is one upstream option
+cannot boot Linux via UEFI). `nixConfig.checkout` is the path of this repo's clone, set
+once per user (`users/<user>/default.nix`); nh and the justfile read it. Configs that apps write
+at runtime (`nixConfig.writableConfigs`: DMS settings, the native niri config) are symlinks into the clone, under
+`users/<user>/<host>/config/` (mirroring `~/.config`), so `git diff` shows every GUI change.
+A setting that is one upstream option
 (`programs.steam.enable`) is set directly in the host, without a wrapper module.
 
 ## Layout
@@ -84,7 +93,7 @@ lib/default.nix      builders: registry → nixosConfigurations / homeConfigurat
 lib/{displays,users}.nix   `nixConfig.*` data options the builders fill from the registry
 lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci writes it)
 lib/wrappers.nix     package wrappers (pure functions of pkgs)
-ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check
+ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check; niri-config.nix `niri validate` of each native niri config
 hosts/<host>/        NixOS entry point: feature flags, hardware, disko, displays, host facts
 nixos/               NixOS modules, all imported by nixos/default.nix
   core/              baseline for every host (always on; boot loader, users, nix, network)
@@ -118,7 +127,7 @@ Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made 
 Each `user@host` Home Manager configuration is assembled from:
 
 1. `sharedModules` from `flake.nix`: `home/` (all modules, plus the third-party
-   modules they configure: niri, DMS, LazyVim, nix-flatpak).
+   modules they configure: DMS, LazyVim, nix-flatpak).
 2. Registry defaults (`home.username`, `home.homeDirectory`, `nixConfig.displays`).
 3. The user's profile `users/<user>/default.nix` (required).
 4. The user's host profile `users/<user>/<host>/default.nix` (optional).
@@ -140,7 +149,7 @@ Flake inputs reach only `flake.nix`, the two aggregators it binds (`home/default
 Host profiles receive `{ inputs, hostname }`; take `{ inputs, ... }` or `{ ... }`.
 Ahmed's profile adds SOPS and AI rules and enables `cli`/`dev`/`ssh` everywhere. Shared
 `home/` modules hold features and setup; personal app picks live in host profiles: the laptop
-profile enables niri (DMS shell), Flatpak and `ai` and lists its apps, the home-server profile adds only
+profile enables Flatpak and `ai` and lists its apps, the home-server profile adds only
 VS Code (GNOME over RDP).
 
 Feature modules (`home/`, `nixos/`) use `config`, `lib`, and `pkgs`, not
@@ -152,7 +161,8 @@ upstream options (e.g. `hosts/asus-laptop/jellyfin.nix`). The builder supplies
 registry values with `lib.mkDefault`, so a profile can override them normally; use
 `lib.mkForce` for an intentional override of another explicit value.
 `nixConfig.displays` (schema in `lib/displays.nix`) holds the host's monitor layout;
-niri outputs, kanshi profiles, DMS wallpaper cycling and the greeter layouts are
+niri outputs (`~/.config/niri/displays.kdl`, via `lib/niri-outputs.nix`), kanshi profiles,
+DMS wallpaper cycling and the greeter layouts are
 generated from it.
 
 Keep imports independent of `config` (enable flags gate `config`, never `imports`).
@@ -174,7 +184,8 @@ silently deduplicate.
      `userModules.<user>` assignment).
   2. For NixOS, create `hosts/<host>/default.nix` (hardware, disko, feature flags,
      `system.stateVersion`). Nothing to add in `flake.nix`: the host appears in
-     `nixosConfigurations` automatically. For a desktop, put its monitors in
+     `nixosConfigurations` automatically. For a desktop, list it in the registry's
+     `hosts.<host>.desktops`, put its monitors in
      `hosts/<host>/displays.nix` (connector names from `niri msg outputs`; mark the
      built-in panel `internal = true`) and reference it as the registry's
      `hosts.<host>.displays`.

@@ -1,4 +1,5 @@
 {
+  nixConfig.desktop.gnome.enable = false;
   nixConfig.services.jellyfin = {
     enable = true;
     mediaDirs.movies = "/srv/movies";

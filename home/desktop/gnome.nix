@@ -9,7 +9,11 @@
   ...
 }:
 {
-  options.nixConfig.desktop.gnome.enable = lib.mkEnableOption "GNOME session settings and extensions";
+  options.nixConfig.desktop.gnome.enable =
+    lib.mkEnableOption "GNOME session settings and extensions"
+    // {
+      default = lib.elem "gnome" config.nixConfig.desktops;
+    };
 
   config = lib.mkIf config.nixConfig.desktop.gnome.enable {
     # Installs each extension and lists it in org/gnome/shell enabled-extensions.

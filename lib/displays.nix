@@ -1,8 +1,8 @@
 # nixConfig.displays: a host's monitor layout, declared once in the registry
 # (registry.nix → hosts.<host>.displays) and injected into both NixOS and
 # Home Manager by lib/default.nix. Pure option declaration, valid in either module system.
-# Consumers: home/desktop/niri.nix (outputs, kanshi), home/desktop/dms.nix (wallpaper cycling),
-# nixos/desktop/dms.nix (greeter layout).
+# Consumers: lib/niri-outputs.nix (session and greeter outputs), home/desktop/niri.nix (kanshi),
+# home/desktop/dms.nix (wallpaper cycling), nixos/desktop/dms.nix (greeter layout).
 { lib, ... }:
 let
   inherit (lib) mkOption types;

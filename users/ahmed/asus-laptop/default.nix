@@ -1,4 +1,4 @@
-# ahmed on asus-laptop: niri desktop with the DMS shell, personal apps, Flatpak, AI CLIs, personal SSH keys.
+# ahmed on asus-laptop (desktops: registry.nix): personal apps, Flatpak, AI CLIs, personal SSH keys.
 { ... }:
 {
   lib,
@@ -16,9 +16,7 @@ in
 
   nixConfig = {
     ai.enable = true;
-    desktop.niri.enable = true;
     flatpak.enable = true;
-
     # Personal keys (age key: sops.age.keyFile in ../default.nix).
     ssh-keys = {
       sopsFile = ./ssh-keys.yaml;

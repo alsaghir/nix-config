@@ -1,19 +1,5 @@
 # DMS greeter (login screen, runs its own niri instance). Enabled by nixConfig.desktop.niri.
 { config, lib, ... }:
-let
-  # Greeter outputs generated from nixConfig.displays (hosts/<host>/displays.nix), same source as home/desktop/niri.nix.
-  outputKdl =
-    name: d:
-    let
-      refresh = lib.optionalString (d.refresh != null) "@${toString d.refresh}";
-    in
-    ''
-      output "${name}" {
-          mode "${toString d.width}x${toString d.height}${refresh}"
-          position x=${toString d.x} y=${toString d.y}
-      ${lib.optionalString (d.scale != null) "    scale ${toString d.scale}\n"}}
-    '';
-in
 {
   options.nixConfig.desktop.dms.enable = lib.mkEnableOption "the DMS greeter (login screen)";
 
@@ -22,7 +8,7 @@ in
     services.displayManager.dux-greeter = {
       enable = true;
       # Copies this user's DMS settings/session/colors at each greetd start, so the login screen
-      # matches the desktop (theme, wallpaper, greeterWidgetInstances from home/desktop/dms.nix).
+      # matches the desktop (theme, wallpaper, greeterWidgetInstances in the user's DMS settings.json).
       configHome = config.nixConfig.users.${config.nixConfig.primaryUser}.homeDirectory;
       compositor = {
         name = "niri";
@@ -34,7 +20,7 @@ in
                   numlock
               }
           }
-          ${lib.concatStrings (lib.mapAttrsToList outputKdl config.nixConfig.displays)}'';
+          ${import ../../lib/niri-outputs.nix lib config.nixConfig.displays}'';
       };
     };
 
