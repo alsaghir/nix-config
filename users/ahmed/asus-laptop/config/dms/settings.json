@@ -456,5 +456,6 @@
   "configVersion": 42,
   "dmsWindowsFloatingSeeded": [
     "niri"
-  ]
+  ],
+  "displayProfileAutoSelect": true
 }

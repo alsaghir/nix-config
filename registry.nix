@@ -44,13 +44,9 @@
       # Overlays for this host only, on top of the global overlays/default.nix.
       # Applied to both its NixOS and Home Manager package sets.
       extraOverlays = [ ./overlays/github-copilot-app-igpu ];
-      # Monitor layout (schema: lib/displays.nix), injected into NixOS and Home Manager;
-      # niri, kanshi, DMS and the greeter are generated from it.
-      displays = import ./hosts/asus-laptop/displays.nix;
     };
 
-    # Always-on LAN box: media (Jellyfin), GNOME over RDP. No displays: GNOME
-    # manages its own monitors, and nothing here is generated from a layout.
+    # Always-on LAN box: media (Jellyfin), GNOME over RDP.
     home-server = {
       system = "x86_64-linux";
       primaryUser = "ahmed";

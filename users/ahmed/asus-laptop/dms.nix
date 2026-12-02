@@ -2,8 +2,7 @@
 # These go to the generated session.json (read-only) and plugin settings. Desktop widgets themselves
 # are in ./config/dms/settings.json (desktopWidgetInstances, editable in the DMS GUI); their
 # positions are here, keyed by those widget ids. syncPositionAcrossScreens stores one "_synced"
-# position, as fractions of the screen, used on every output, including ones not in
-# hosts/asus-laptop/displays.nix.
+# position, as fractions of the screen, used on every output.
 { pluginRegistry }:
 {
   config,
@@ -23,8 +22,11 @@ let
   clock = "dw_1794843642879_yxovj2l9a";
   systemMonitor = "dw_1794843747110_p3mp8c4pv";
 
-  # Top-right corner: offsets (px) from the right/top edge, as laid out on DP-1.
-  reference = config.nixConfig.displays.DP-1;
+  # Top-right corner: offsets (px) from the right/top edge, as laid out on a 2560x1440 screen.
+  reference = {
+    width = 2560;
+    height = 1440;
+  };
   topRight = size: rightOffset: {
     _synced = size // {
       x = rightOffset / (reference.width * 1.0);
@@ -63,12 +65,19 @@ in
         "pixelate"
         "portal"
       ];
-      # One entry per display of this host (nixConfig.displays)
-      monitorCyclingSettings = lib.mapAttrs (_: _: {
-        enabled = true;
-        mode = "interval";
-        interval = wallpaperCycleSeconds;
-      }) config.nixConfig.displays;
+      # perMonitorWallpaper cycles only the outputs listed here, by connector (`niri msg outputs`).
+      monitorCyclingSettings =
+        lib.genAttrs
+          [
+            "DP-1"
+            "HDMI-A-1"
+            "eDP-1"
+          ]
+          (_: {
+            enabled = true;
+            mode = "interval";
+            interval = wallpaperCycleSeconds;
+          });
 
       desktopWidgetInstancePositions = {
         ${clock} = topRight {

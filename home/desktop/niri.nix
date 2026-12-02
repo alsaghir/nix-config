@@ -6,10 +6,6 @@
 }:
 let
   cfg = config.nixConfig.desktop.niri;
-  inherit (config.nixConfig) displays;
-  connectors = internal: builtins.attrNames (lib.filterAttrs (_: d: d.internal == internal) displays);
-  internals = connectors true;
-  externals = connectors false;
 in
 {
   options.nixConfig.desktop.niri.enable = lib.mkEnableOption "the niri session" // {
@@ -84,40 +80,5 @@ in
       "niri/config.kdl"
       "niri/dms"
     ];
-
-    # Monitors from nixConfig.displays (hosts/<host>/displays.nix), included by config.kdl.
-    # To let DMS manage monitors instead (Settings → Displays + profiles): include dms/outputs.kdl
-    # in config.kdl instead of this file, remove services.kanshi below, and set
-    # displayProfileAutoSelect = true in DMS settings (config/dms/settings.json).
-    xdg.configFile."niri/displays.kdl".text = import ../../lib/niri-outputs.nix lib displays;
-
-    # Runtime output profiles, picked by which monitors are connected (exact set match).
-    # docked: every external connected → internal panels off. mobile: internals only.
-    # Only toggles internals; modes/positions stay in displays.kdl above.
-    # Enabled only on hosts that have both internal and external displays.
-    # Session-only: the greeter is a separate niri instance, so the panel stays on at login.
-    # Remove when using DMS display profiles (see the displays.kdl comment above); never run both.
-    services.kanshi = {
-      enable = internals != [ ] && externals != [ ];
-      settings = [
-        {
-          profile.name = "docked";
-          profile.outputs =
-            map (criteria: { inherit criteria; }) externals
-            ++ map (criteria: {
-              inherit criteria;
-              status = "disable";
-            }) internals;
-        }
-        {
-          # Without this, unplugging the externals would leave the panel disabled (black screen).
-          profile.name = "mobile";
-          profile.outputs = map (criteria: {
-            inherit criteria;
-            status = "enable";
-          }) internals;
-        }
-      ];
-    };
   };
 }

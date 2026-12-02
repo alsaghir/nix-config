@@ -59,16 +59,14 @@ recent-windows {
     }
 }
 
-// Generated read-only from hosts/<host>/displays.nix, which also drives the login screen and kanshi.
-include "displays.kdl"
-
 // Written by DMS from its settings (as in DMS's own config template); included last so they win.
-// Not dms/outputs.kdl: monitors come from displays.kdl above.
 include optional=true "dms/colors.kdl"
 include optional=true "dms/layout.kdl"
 include optional=true "dms/alttab.kdl"
 include optional=true "dms/binds.kdl"
 include optional=true "dms/cursor.kdl"
 include optional=true "dms/input.kdl"
+// Monitors: DMS Settings → Displays; its profiles switch layouts as monitors (dis)connect.
+include optional=true "dms/outputs.kdl"
 include optional=true "dms/windowrules.kdl"
 include optional=true "dms/wpblur.kdl"

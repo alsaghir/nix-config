@@ -1,5 +1,5 @@
 # `nix flake check`: every niri user@host's native config (users/<user>/<host>/config/niri,
-# linked by nixConfig.writableConfigs) parses in niri together with its generated displays.kdl,
+# linked by nixConfig.writableConfigs) parses in niri,
 # so a broken hand or DMS edit fails here instead of at login.
 {
   lib,
@@ -18,7 +18,6 @@ runCommand "niri-config" { nativeBuildInputs = [ niri ]; } (
       mkdir -p "${dir}"
       cp -r ${root + "/${writableConfigDir}/niri"}/. "${dir}"
       chmod -R u+w "${dir}"
-      cp ${home.config.xdg.configFile."niri/displays.kdl".source} "${dir}/displays.kdl"
       niri validate -c "${dir}/config.kdl"
     ''
   ) (lib.filter (home: home.config.nixConfig.desktop.niri.enable) homes)

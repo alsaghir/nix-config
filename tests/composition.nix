@@ -28,14 +28,6 @@ let
           "niri"
           "gnome"
         ];
-        displays."eDP-1" = {
-          width = 1920;
-          height = 1080;
-          x = 0;
-          y = 0;
-          scale = 1.25;
-          internal = true;
-        };
         userModules = {
           friend = [ ];
           guest = [ ];
@@ -118,9 +110,6 @@ assert first.home.homeDirectory == "/home/friend";
 assert guest.home.username == "guest";
 assert second.home.homeDirectory == "/srv/friend";
 assert second.home.sessionVariables.PROFILE_HOST == "registry";
-assert first.nixConfig.displays."eDP-1".scale == 1.25;
-assert first.nixConfig.displays."eDP-1".refresh == null;
-assert third.nixConfig.displays == { };
 assert
   first.nixConfig.desktops == [
     "niri"
@@ -135,15 +124,6 @@ assert !(first ? sops);
 assert !(first.programs ? lazyvim);
 assert !(first.programs ? ai-rules);
 assert !(first.services ? flatpak);
-assert
-  !(builtins.tryEval
-    (lib.evalModules {
-      modules = [
-        ../lib/displays.nix
-        { nixConfig.displays."eDP-1".width = "wide"; }
-      ];
-    }).config.nixConfig.displays."eDP-1".width
-  ).success;
 assert
   !(builtins.tryEval (
     lib.deepSeq
@@ -162,7 +142,6 @@ assert
     # only hosts with hosts/<host>/default.nix become NixOS systems
     builtins.attrNames systems == [ "first" ]
     && systemConfig.config.networking.hostName == "first"
-    && systemConfig.config.nixConfig.displays."eDP-1".internal
     && systemConfig.config.nixConfig.primaryUser == "friend"
     && sysUsers.friend.isNormalUser
     && sysUsers.friend.home == "/home/friend"

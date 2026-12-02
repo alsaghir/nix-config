@@ -12,15 +12,15 @@
       configHome = config.nixConfig.users.${config.nixConfig.primaryUser}.homeDirectory;
       compositor = {
         name = "niri";
-        # Greeter config (separate niri instance). DMS display profiles and kanshi don't apply here,
-        # so every display stays on at login.
+        # Greeter config (separate niri instance, which can't read the user's niri files): niri
+        # places the monitors itself, all on.
         customConfig = ''
           input {
               keyboard {
                   numlock
               }
           }
-          ${import ../../lib/niri-outputs.nix lib config.nixConfig.displays}'';
+        '';
       };
     };
 

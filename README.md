@@ -81,6 +81,8 @@ cannot boot Linux via UEFI). `nixConfig.checkout` is the path of this repo's clo
 once per user (`users/<user>/default.nix`); nh and the justfile read it. Configs that apps write
 at runtime (`nixConfig.writableConfigs`: DMS settings, the native niri config) are symlinks into the clone, under
 `users/<user>/<host>/config/` (mirroring `~/.config`), so `git diff` shows every GUI change.
+Monitors included: DMS Settings → Displays writes `niri/dms/outputs.kdl` and display profiles
+(`niri/dms/profiles/`), switched automatically as monitors connect.
 A setting that is one upstream option
 (`programs.steam.enable`) is set directly in the host, without a wrapper module.
 
@@ -90,11 +92,11 @@ A setting that is one upstream option
 flake.nix            inputs + outputs; the only place flake inputs are bound (sharedModules, overlays)
 registry.nix         single source of truth: users, hosts, user↔host assignment, per-host data
 lib/default.nix      builders: registry → nixosConfigurations / homeConfigurations
-lib/{displays,users}.nix   `nixConfig.*` data options the builders fill from the registry
+lib/{desktops,users}.nix   `nixConfig.*` data options the builders fill from the registry
 lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci writes it)
 lib/wrappers.nix     package wrappers (pure functions of pkgs)
 ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check; niri-config.nix `niri validate` of each native niri config
-hosts/<host>/        NixOS entry point: feature flags, hardware, disko, displays, host facts
+hosts/<host>/        NixOS entry point: feature flags, hardware, disko, host facts
 nixos/               NixOS modules, all imported by nixos/default.nix
   core/              baseline for every host (always on; boot loader, users, nix, network)
   desktop/           niri.nix (niri + the DMS greeter in dms.nix, on top of common.nix) or gnome.nix (GDM, optional declarative RDP via sops); all add fonts.nix
@@ -120,7 +122,7 @@ read it; they translate it into standard NixOS/Home Manager options and
 Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made of:
 
 1. `sharedModules` from `flake.nix`: disko, `nixos/` (all modules), flake-input pinning.
-2. Registry data: `networking.hostName`, `nixConfig.displays`, `nixConfig.users`,
+2. Registry data: `networking.hostName`, `nixConfig.users`,
    `nixConfig.primaryUser` (accounts are created by `nixos/core/users.nix`).
 3. `hosts/<host>/default.nix`, which enables features and holds machine facts.
 
@@ -128,7 +130,7 @@ Each `user@host` Home Manager configuration is assembled from:
 
 1. `sharedModules` from `flake.nix`: `home/` (all modules, plus the third-party
    modules they configure: DMS, LazyVim, nix-flatpak).
-2. Registry defaults (`home.username`, `home.homeDirectory`, `nixConfig.displays`).
+2. Registry defaults (`home.username`, `home.homeDirectory`, `nixConfig.desktops`).
 3. The user's profile `users/<user>/default.nix` (required).
 4. The user's host profile `users/<user>/<host>/default.nix` (optional).
 5. Extra modules listed in registry `hosts.<host>.userModules.<user>`.
@@ -160,10 +162,6 @@ device paths, PRIME bus IDs) are set by the host, through the module's options o
 upstream options (e.g. `hosts/asus-laptop/jellyfin.nix`). The builder supplies
 registry values with `lib.mkDefault`, so a profile can override them normally; use
 `lib.mkForce` for an intentional override of another explicit value.
-`nixConfig.displays` (schema in `lib/displays.nix`) holds the host's monitor layout;
-niri outputs (`~/.config/niri/displays.kdl`, via `lib/niri-outputs.nix`), kanshi profiles,
-DMS wallpaper cycling and the greeter layouts are
-generated from it.
 
 Keep imports independent of `config` (enable flags gate `config`, never `imports`).
 Do not move dependencies needed by imports into `_module.args`/`specialArgs`, which
@@ -185,10 +183,7 @@ silently deduplicate.
   2. For NixOS, create `hosts/<host>/default.nix` (hardware, disko, feature flags,
      `system.stateVersion`). Nothing to add in `flake.nix`: the host appears in
      `nixosConfigurations` automatically. For a desktop, list it in the registry's
-     `hosts.<host>.desktops`, put its monitors in
-     `hosts/<host>/displays.nix` (connector names from `niri msg outputs`; mark the
-     built-in panel `internal = true`) and reference it as the registry's
-     `hosts.<host>.displays`.
+     `hosts.<host>.desktops`.
   3. Optionally create `users/<user>/<host>/default.nix` for host-specific home
      configuration. Keep small assignment-specific additions in the registry list.
 
@@ -287,7 +282,7 @@ nix build --dry-run '.#homeConfigurations."ahmed@asus-laptop".activationPackage'
 ```
 
 The composition check covers registry defaults, profile and host-profile loading,
-missing-profile failure, override priorities, display injection and validation,
+missing-profile failure, override priorities, desktop validation,
 NixOS systems only for hosts with a host directory, account creation from the registry,
 every `nixos/` module importing cleanly and staying off unless enabled, module parameters,
 multiple users/hosts without Ahmed's external

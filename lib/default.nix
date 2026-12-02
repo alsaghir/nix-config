@@ -1,7 +1,7 @@
 # Flake builders: turn registry.nix into nixosConfigurations and homeConfigurations.
 #
 # This is the only code that reads the registry. Modules receive its data as
-# `nixConfig.*` options (lib/displays.nix, lib/users.nix), and flake inputs only
+# `nixConfig.*` options (lib/desktops.nix, lib/users.nix), and flake inputs only
 # reach profile entry points via lib.modules.importApply.
 {
   lib,
@@ -70,12 +70,10 @@ let
         sharedModules
         ++ [
           ./desktops.nix
-          ./displays.nix
           ./users.nix
           {
             nixConfig = {
               desktops = lib.mkDefault (hostCfg.desktops or [ ]);
-              displays = lib.mkDefault (hostCfg.displays or { });
               users = lib.mkDefault (
                 lib.genAttrs (builtins.attrNames hostCfg.userModules) (u: registry.users.${u})
               );
@@ -136,13 +134,11 @@ let
               sharedModules
               ++ [
                 ./desktops.nix
-                ./displays.nix
                 ./writable-configs.nix
                 {
                   home.username = lib.mkDefault userCfg.username;
                   home.homeDirectory = lib.mkDefault userCfg.homeDirectory;
                   nixConfig.desktops = lib.mkDefault (hostCfg.desktops or [ ]);
-                  nixConfig.displays = lib.mkDefault (hostCfg.displays or { });
                   # users/<user>/<host>/config, as a path inside the repo (the clone mirrors it).
                   nixConfig.writableConfigDir = lib.mkDefault (
                     lib.removePrefix "./" (lib.path.removePrefix ../. hostProfile) + "/config"
