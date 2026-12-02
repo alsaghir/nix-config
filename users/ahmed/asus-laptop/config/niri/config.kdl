@@ -50,12 +50,6 @@ binds {
 
 spawn-at-startup "dms" "run"
 
-// Dux Files' open/save dialogs are separate windows (it can't parent them to the calling app).
-window-rule {
-    match app-id=r#"^dev\.duxlabs\.files$"# title=r#"^(Open|Save|Select|Upload|Export|Import)"#
-    open-floating true
-}
-
 recent-windows {
     // Larger Alt-Tab previews: niri's switcher has no app icons, so make contents readable.
     // max-height lifts niri's default of 480 (1080 = 0.75 × 1440p); niri default max-scale is 0.5.

@@ -24,7 +24,7 @@ in
 
     programs.niri = {
       enable = true;
-      # File dialogs come from Dux Files (home/desktop/niri.nix), so xdg-desktop-portal-gnome
+      # File dialogs come from the KDE portal (home/desktop/niri.nix), so xdg-desktop-portal-gnome
       # doesn't need Nautilus.
       useNautilus = false;
     };

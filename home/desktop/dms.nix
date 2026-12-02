@@ -82,10 +82,38 @@ in
         custom_palette = true;
         color_scheme_path = "${config.xdg.dataHome}/color-schemes/${kdeColorScheme}.colors";
         icon_theme = "Adwaita"; # same as GTK
-        standard_dialogs = "xdgdesktopportal"; # portal file chooser (Dux Files, home/desktop/niri.nix)
+        standard_dialogs = "xdgdesktopportal"; # portal file chooser (routed in home/desktop/niri.nix)
       };
     };
-    home.packages = [ pkgs.kdePackages.breeze ]; # the Qt style above
+    # Qt apps on KDE's platform theme instead (the KDE file chooser, home/desktop/niri.nix) read
+    # the same scheme file through kdeglobals, so they follow the wallpaper colours too.
+    # KDE writes its own state into ~/.config/kdeglobals (a read-only link fails to lock), so these
+    # are system-level defaults under the profile's etc/xdg, which is on XDG_CONFIG_DIRS.
+    home.packages = [
+      pkgs.kdePackages.breeze # the Qt style above
+      (pkgs.writeTextDir "etc/xdg/kdeglobals" (
+        lib.generators.toINI { } {
+          General.ColorScheme = kdeColorScheme;
+          # Breeze icons are recoloured to the scheme; Adwaita's stay dark on a dark scheme.
+          Icons.Theme = "breeze";
+        }
+      ))
+    ];
+    # KDE apps reload colours only on KDE's change signal, which DMS doesn't send; the KDE file
+    # chooser runs for the whole session, so restart it when DMS rewrites the scheme (wallpaper,
+    # dark/light). A no-op while it isn't running.
+    systemd.user.paths.kde-portal-palette = {
+      Unit.Description = "Watch the DMS colour scheme for the KDE file chooser";
+      Path.PathChanged = "${config.xdg.dataHome}/color-schemes/${kdeColorScheme}.colors";
+      Install.WantedBy = [ "default.target" ];
+    };
+    systemd.user.services.kde-portal-palette = {
+      Unit.Description = "Restart the KDE file chooser with the new DMS colours";
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.systemd}/bin/systemctl --user try-restart plasma-xdg-desktop-portal-kde.service";
+      };
+    };
 
     programs.dank-material-shell = {
       enable = true;

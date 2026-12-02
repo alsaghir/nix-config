@@ -34,12 +34,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Dux Labs' file manager (same family as DMS); also the portal file chooser on niri.
-    dux-files = {
-      url = "github:duxlabs-dev/dux-files";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     # Plain source (not a flake): locked in flake.lock, bumped by `nix flake update`.
     # Only qt6ct-shenanigans.patch is used, applied on top of nixpkgs' qt6ct.
     qt6ct-kde-aur = {

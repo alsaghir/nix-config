@@ -55,5 +55,15 @@
       adwaita-icon-theme
       adwaita-fonts
     ];
+
+    # The session bus reads D-Bus service files only at startup or on reload, so services from
+    # newly installed packages (xfconf, tumbler, portals) would stay unknown until next login, and
+    # xfconfSettings could not reach xfconfd.
+    home.activation.reloadDbus = lib.hm.dag.entryBetween [ "xfconfSettings" ] [ "installPackages" ] ''
+      if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
+        run ${pkgs.systemd}/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
+          org.freedesktop.DBus ReloadConfig
+      fi
+    '';
   };
 }
