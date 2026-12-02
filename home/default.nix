@@ -8,6 +8,7 @@
 {
   imports = [
     inputs.dms.homeModules.dank-material-shell
+    inputs.dux-files.homeModules.dux-files
     inputs.lazyvim.homeManagerModules.default
     inputs.nix-flatpak.homeManagerModules.nix-flatpak
 

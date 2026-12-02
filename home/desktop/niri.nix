@@ -24,8 +24,10 @@ in
       gcr_4
 
       # Desktop apps GNOME used to provide (image viewer: nomacs, in users/ahmed/asus-laptop/default.nix).
-      nautilus # file manager + portal file chooser (programs.niri.useNautilus in nixos/desktop/niri.nix)
-      file-roller # archives; Nautilus "Extract"/"Compress"
+      # File manager: Dux Files (programs.dux-files below); Nemo and Thunar as alternatives.
+      nemo-with-extensions # default extensions include nemo-fileroller
+      (thunar.override { thunarPlugins = [ thunar-archive-plugin ]; })
+      file-roller # archives; Nemo/Thunar "Extract"/"Compress"
       papers # PDF viewer (also its own PDF thumbnailer)
       glycin-thumbnailer # image thumbnails (same picks as the nixpkgs GNOME module)
       gst-thumbnailers # audio/video thumbnails
@@ -54,26 +56,46 @@ in
         pkgs.xdg-desktop-portal-gtk
         pkgs.niri
       ];
-      config.common.default = [
-        "gtk"
-        "*"
-      ];
+      config.common = {
+        default = [
+          "gtk"
+          "*"
+        ];
+        # gtk as fallback if dfiles fails to start.
+        "org.freedesktop.impl.portal.FileChooser" = [
+          "dfiles"
+          "gtk"
+        ];
+      };
     };
+
+    programs.dux-files = {
+      enable = true;
+      systemd.enable = true; # kept running, so windows and file dialogs open instantly
+      portal.enable = true; # routed above; its own portal.preferred would drop the gtk fallback
+    };
+
+    # GTK 4 and Qt (qt6ct's standard_dialogs, home/desktop/dms.nix) use the portal's file dialog
+    # on their own. Don't force it with GDK_DEBUG=portals or GTK_USE_PORTAL=1: that also forces
+    # the GTK portal backends to query the portal itself, which deadlocks portal startup for
+    # D-Bus's 25 s timeout and delays DMS and other apps after login.
+    programs.firefox.policies.Preferences."widget.use-xdg-desktop-portal.file-picker" = {
+      Value = 1;
+      Status = "default";
+    };
+
+    # Nemo's "Open in Terminal" otherwise runs gnome-terminal.
+    dconf.settings."org/cinnamon/desktop/applications/terminal".exec = "ghostty";
 
     # Merged with xdg.mimeApps in home/desktop/common.nix
     xdg.mimeApps.defaultApplications = {
-      "inode/directory" = "org.gnome.Nautilus.desktop"; # VS Code also claims folders
+      "inode/directory" = "dev.duxlabs.files.desktop"; # VS Code, Nemo and Thunar also claim folders
       "application/pdf" = "org.gnome.Papers.desktop"; # browsers, LibreOffice Draw, Krita also claim PDF
     };
 
     home.sessionVariables = {
       NIXOS_OZONE_WL = "1";
     };
-
-    # Written to ~/.config/environment.d, read by the systemd user manager at login.
-    # greetd's login doesn't export XDG_SESSION_CLASS (GDM did), and localsearch-3.service has
-    # ConditionEnvironment=XDG_SESSION_CLASS=user, so without this the indexer never starts.
-    systemd.user.sessionVariables.XDG_SESSION_CLASS = "user";
 
     # Native niri config, edited in place (niri reloads on save) and by the DMS GUI (dms/*.kdl:
     # keybinds, layout, cursor, …), tracked in users/<user>/<host>/config/niri/.

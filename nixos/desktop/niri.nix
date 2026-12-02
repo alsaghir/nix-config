@@ -22,14 +22,11 @@ in
       type = "ibus";
     };
 
-    programs.niri.enable = true;
-    # programs.niri.useNautilus stays at its default (true): Nautilus backs xdg-desktop-portal-gnome's
-    # FileChooser, so file dialogs share the file manager's UI.
-
-    # Nautilus full-text/metadata search. Indexes XDG dirs (Documents, Downloads, Pictures, …) + $HOME top level;
-    # ~/Projects is not indexed. Change via dconf org/freedesktop/tracker/miner/files index-recursive-directories.
-    # Status: localsearch status
-    services.gnome.localsearch.enable = true;
-    services.gnome.tinysparql.enable = true; # the store localsearch writes to
+    programs.niri = {
+      enable = true;
+      # File dialogs come from Dux Files (home/desktop/niri.nix), so xdg-desktop-portal-gnome
+      # doesn't need Nautilus.
+      useNautilus = false;
+    };
   };
 }

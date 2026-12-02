@@ -82,7 +82,7 @@ in
         custom_palette = true;
         color_scheme_path = "${config.xdg.dataHome}/color-schemes/${kdeColorScheme}.colors";
         icon_theme = "Adwaita"; # same as GTK
-        standard_dialogs = "xdgdesktopportal"; # Nautilus file chooser
+        standard_dialogs = "xdgdesktopportal"; # portal file chooser (Dux Files, home/desktop/niri.nix)
       };
     };
     home.packages = [ pkgs.kdePackages.breeze ]; # the Qt style above
