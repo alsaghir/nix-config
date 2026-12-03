@@ -458,8 +458,22 @@
     "niri"
   ],
   "displayProfileAutoSelect": true,
-  "customThemeFile": "/home/ahmed/.config/dms/themes/everforest/theme.json",
+  "customThemeFile": "/home/ahmed/.config/dms/themes/retrobox/theme.json",
   "registryThemeVariants": {
-    "everforest": "medium"
+    "everforest": "medium",
+    "gnomeAdwaita": "teal",
+    "modus": {
+      "dark": {
+        "flavor": "vivendi-tritanopia",
+        "accent": "green"
+      }
+    },
+    "flexoki": "green",
+    "catppuccin": {
+      "dark": {
+        "flavor": "mocha",
+        "accent": "green"
+      }
+    }
   }
 }
