@@ -10,8 +10,8 @@
   "batteryPostLockMonitorTimeout": 30,
   "batterySuspendTimeout": 900,
   "clockFormat": "12h",
-  "currentThemeCategory": "dynamic",
-  "currentThemeName": "dynamic",
+  "currentThemeCategory": "registry",
+  "currentThemeName": "custom",
   "dankLauncherV2BorderEnabled": true,
   "desktopWidgetInstances": [
     {
@@ -457,5 +457,9 @@
   "dmsWindowsFloatingSeeded": [
     "niri"
   ],
-  "displayProfileAutoSelect": true
+  "displayProfileAutoSelect": true,
+  "customThemeFile": "/home/ahmed/.config/dms/themes/everforest/theme.json",
+  "registryThemeVariants": {
+    "everforest": "medium"
+  }
 }
