@@ -30,6 +30,36 @@ let
     patches = (oldAttrs.patches or [ ]) ++ [ "${qt6ctKdeAur}/qt6ct-shenanigans.patch" ];
     buildInputs = oldAttrs.buildInputs ++ [ pkgs.kdePackages.qqc2-desktop-style ];
   });
+
+  # Runs `command` when DMS rewrites `file`, for apps that load colours only at start.
+  # DMS rewrites each file several times per change (a burst over a few seconds): the delay lets
+  # one run cover the whole burst and act on the final colours, and no start limit keeps a burst
+  # from failing the unit for the rest of the session.
+  onPaletteChange =
+    {
+      name,
+      description,
+      file,
+      command,
+    }:
+    {
+      paths.${name} = {
+        Unit.Description = "Watch DMS colours: ${description}";
+        Path.PathChanged = file;
+        Install.WantedBy = [ "default.target" ];
+      };
+      services.${name} = {
+        Unit = {
+          Description = description;
+          StartLimitIntervalSec = 0;
+        };
+        Service = {
+          Type = "oneshot";
+          ExecStartPre = "${pkgs.coreutils}/bin/sleep 3";
+          ExecStart = command;
+        };
+      };
+    };
 in
 {
   options.nixConfig.desktop.dms.enable =
@@ -100,43 +130,32 @@ in
         }
       ))
     ];
-    # KDE apps reload colours only on KDE's change signal, which DMS doesn't send; the KDE file
-    # chooser runs for the whole session, so restart it when DMS rewrites the scheme (wallpaper,
-    # dark/light). A no-op while it isn't running.
-    systemd.user.paths.kde-portal-palette = {
-      Unit.Description = "Watch the DMS colour scheme for the KDE file chooser";
-      Path.PathChanged = "${config.xdg.dataHome}/color-schemes/${kdeColorScheme}.colors";
-      Install.WantedBy = [ "default.target" ];
-    };
-    systemd.user.services.kde-portal-palette = {
-      Unit.Description = "Restart the KDE file chooser with the new DMS colours";
-      Service = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.systemd}/bin/systemctl --user try-restart plasma-xdg-desktop-portal-kde.service";
-      };
-    };
-
     # Ghostty follows the wallpaper colours and dark/light through DMS's generated theme; its
     # window theme (auto) follows the terminal background, so GTK parts like the scrollbar match.
     programs.ghostty.settings.theme = ghosttyTheme;
-    # Ghostty doesn't watch theme files; SIGUSR2 reloads its config. Signal whichever process owns
-    # its single-instance D-Bus name, however it was started; a no-op when none runs.
-    systemd.user.paths.ghostty-palette = {
-      Unit.Description = "Watch the DMS colour theme for Ghostty";
-      Path.PathChanged = "${config.xdg.configHome}/ghostty/themes/${ghosttyTheme}";
-      Install.WantedBy = [ "default.target" ];
-    };
-    systemd.user.services.ghostty-palette = {
-      Unit.Description = "Reload Ghostty with the new DMS colours";
-      Service = {
-        Type = "oneshot";
-        ExecStart = pkgs.writeShellScript "reload-ghostty" ''
+
+    systemd.user = lib.mkMerge [
+      # KDE apps reload colours only on KDE's change signal, which DMS doesn't send; the KDE file
+      # chooser runs for the whole session, so restart it. A no-op while it isn't running.
+      (onPaletteChange {
+        name = "kde-portal-palette";
+        description = "Restart the KDE file chooser with the new DMS colours";
+        file = "${config.xdg.dataHome}/color-schemes/${kdeColorScheme}.colors";
+        command = "${pkgs.systemd}/bin/systemctl --user try-restart plasma-xdg-desktop-portal-kde.service";
+      })
+      # Ghostty doesn't watch theme files; SIGUSR2 reloads its config. Signal whichever process
+      # owns its single-instance D-Bus name, however it was started; a no-op when none runs.
+      (onPaletteChange {
+        name = "ghostty-palette";
+        description = "Reload Ghostty with the new DMS colours";
+        file = "${config.xdg.configHome}/ghostty/themes/${ghosttyTheme}";
+        command = pkgs.writeShellScript "reload-ghostty" ''
           reply=$(${pkgs.systemd}/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
             org.freedesktop.DBus GetConnectionUnixProcessID s com.mitchellh.ghostty 2>/dev/null) || exit 0
           kill -USR2 "''${reply#u }"
         '';
-      };
-    };
+      })
+    ];
 
     programs.dank-material-shell = {
       enable = true;
