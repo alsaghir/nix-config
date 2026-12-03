@@ -22,6 +22,7 @@ let
   # buttons would set, but declarative (DMS detects and respects the home-manager symlinks).
   gtkPaletteImport = ''@import url("dank-colors.css");'';
   kdeColorScheme = "DankMatugen";
+  ghosttyTheme = "dankcolors";
 
   # nixpkgs' qt6ct + the AUR qt6ct-kde patch. The AUR repo is a flake input,
   # so `nix flake update` bumps it; if the patch stops applying, the build fails before switching.
@@ -112,6 +113,28 @@ in
       Service = {
         Type = "oneshot";
         ExecStart = "${pkgs.systemd}/bin/systemctl --user try-restart plasma-xdg-desktop-portal-kde.service";
+      };
+    };
+
+    # Ghostty follows the wallpaper colours and dark/light through DMS's generated theme; its
+    # window theme (auto) follows the terminal background, so GTK parts like the scrollbar match.
+    programs.ghostty.settings.theme = ghosttyTheme;
+    # Ghostty doesn't watch theme files; SIGUSR2 reloads its config. Signal whichever process owns
+    # its single-instance D-Bus name, however it was started; a no-op when none runs.
+    systemd.user.paths.ghostty-palette = {
+      Unit.Description = "Watch the DMS colour theme for Ghostty";
+      Path.PathChanged = "${config.xdg.configHome}/ghostty/themes/${ghosttyTheme}";
+      Install.WantedBy = [ "default.target" ];
+    };
+    systemd.user.services.ghostty-palette = {
+      Unit.Description = "Reload Ghostty with the new DMS colours";
+      Service = {
+        Type = "oneshot";
+        ExecStart = pkgs.writeShellScript "reload-ghostty" ''
+          reply=$(${pkgs.systemd}/bin/busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
+            org.freedesktop.DBus GetConnectionUnixProcessID s com.mitchellh.ghostty 2>/dev/null) || exit 0
+          kill -USR2 "''${reply#u }"
+        '';
       };
     };
 
