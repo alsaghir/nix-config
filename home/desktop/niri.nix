@@ -49,6 +49,16 @@ in
       qadwaitadecorations-qt6
 
       kdePackages.plasma-integration # KDE platform theme for the KDE file chooser (below)
+
+      # The KDE file chooser trashes through KIO, which refuses once the trash's apparent size
+      # passes 10% of the partition ("The trash is full"), counting sparse torrent files at full
+      # size; GNOME's trash has no such limit. A default under the profile's etc/xdg (on
+      # XDG_CONFIG_DIRS), so KDE's own settings can still override it in ~/.config/ktrashrc.
+      (writeTextDir "etc/xdg/ktrashrc" (
+        lib.generators.toINI { } {
+          "${config.xdg.dataHome}/Trash".UseSizeLimit = false;
+        }
+      ))
     ];
 
     xdg.portal = {
