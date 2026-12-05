@@ -78,9 +78,11 @@ Option path = file path: `nixos/hardware/bluetooth.nix` → `nixConfig.hardware.
 `home/justfile.nix` and `home/checkout.nix` are always on; core takes host parameters such as
 `nixConfig.core.boot.loader` (`systemd-boot` default, or `grub-bios` for firmware that
 cannot boot Linux via UEFI). `nixConfig.checkout` is the path of this repo's clone, set
-once per user (`users/<user>/default.nix`); nh and the justfile read it. Configs that apps write
-at runtime (`nixConfig.writableConfigs`: DMS settings, the native niri config) are symlinks into the clone, under
-`users/<user>/<host>/config/` (mirroring `~/.config`), so `git diff` shows every GUI change.
+once per user (`users/<user>/default.nix`); nh and the justfile read it. Configs edited
+at runtime (`nixConfig.writableConfigs`) are symlinks into the clone, mirroring `~/.config`, so
+`git diff` shows every GUI or hand edit: `.host` entries (DMS settings, the native niri config)
+under `users/<user>/<host>/config/`, `.user` entries (the LazyVim config, plugins pinned by its
+`lazy-lock.json`) under `users/<user>/config/`, shared by all of the user's machines.
 Monitors included: DMS Settings → Displays writes `niri/dms/outputs.kdl` and display profiles
 (`niri/dms/profiles/`), switched automatically as monitors connect.
 A setting that is one upstream option
@@ -104,7 +106,7 @@ nixos/               NixOS modules, all imported by nixos/default.nix
   services/          jellyfin, nix-ld, openssh (key-only), virtualisation
 home/                Home Manager modules, all imported by home/default.nix
   desktop/           niri.nix session, dms.nix shell, gnome.nix GNOME dconf + extensions, common.nix GUI base (browser, terminal, editor, theming)
-  cli.nix lazyvim.nix  shell + CLI tools; LazyVim with Nix-provided LSPs/formatters
+  cli.nix lazyvim.nix  shell + CLI tools; Neovim with the tools the LazyVim config expects
   dev.nix ai.nix       Kubernetes + Copilot CLI; other AI CLIs
 users/<user>/        Home Manager profile; users/<user>/<host>/ adds host-specific bits and personal app picks
 overlays/            package fixes: default.nix is global, others are host-scoped via the registry
@@ -129,7 +131,7 @@ Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made 
 Each `user@host` Home Manager configuration is assembled from:
 
 1. `sharedModules` from `flake.nix`: `home/` (all modules, plus the third-party
-   modules they configure: DMS, LazyVim, nix-flatpak).
+   modules they configure: DMS, nix-flatpak).
 2. Registry defaults (`home.username`, `home.homeDirectory`, `nixConfig.desktops`).
 3. The user's profile `users/<user>/default.nix` (required).
 4. The user's host profile `users/<user>/<host>/default.nix` (optional).

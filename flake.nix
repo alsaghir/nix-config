@@ -52,9 +52,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Development
-    lazyvim.url = "github:pfassina/lazyvim-nix";
-
     # Personal: private AI instructions (fetched with the sops GitHub token, home/git.nix).
     ai-rules = {
       url = "git+https://github.com/alsaghir/ai-rules.git";
