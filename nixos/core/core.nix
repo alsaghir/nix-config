@@ -53,7 +53,6 @@
   programs.git.enable = true;
 
   environment.shellAliases = {
-    j = "just --justfile ~/.config/just/justfile";
     rm = "rm -i";
   };
 

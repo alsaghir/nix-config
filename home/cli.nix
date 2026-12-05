@@ -145,7 +145,6 @@ in
           # Basics
           usbutils
           unzip
-          just
 
           openssh
 
