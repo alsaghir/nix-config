@@ -68,7 +68,7 @@ in
   config = lib.mkIf config.nixConfig.desktop.dms.enable {
     # Written by the DMS settings GUI, so it lives in the repo (users/<user>/<host>/config/):
     # `git diff` shows each GUI change to keep or restore.
-    nixConfig.writableConfigs = [ "dms/settings.json" ];
+    nixConfig.writableConfigs.host = [ "dms/settings.json" ];
 
     # GTK apps follow the wallpaper colours: gtk.css imports DMS's generated stylesheet.
     # Restart a running GTK app to see new colours. Dark/light is runtime-only (DMS toggle): DMS

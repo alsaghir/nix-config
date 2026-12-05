@@ -152,7 +152,7 @@ in
 
     # Native niri config, edited in place (niri reloads on save) and by the DMS GUI (dms/*.kdl:
     # keybinds, layout, cursor, …), tracked in users/<user>/<host>/config/niri/.
-    nixConfig.writableConfigs = [
+    nixConfig.writableConfigs.host = [
       "niri/config.kdl"
       "niri/dms"
     ];

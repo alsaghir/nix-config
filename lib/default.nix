@@ -139,10 +139,14 @@ let
                   home.username = lib.mkDefault userCfg.username;
                   home.homeDirectory = lib.mkDefault userCfg.homeDirectory;
                   nixConfig.desktops = lib.mkDefault (hostCfg.desktops or [ ]);
-                  # users/<user>/<host>/config, as a path inside the repo (the clone mirrors it).
-                  nixConfig.writableConfigDir = lib.mkDefault (
-                    lib.removePrefix "./" (lib.path.removePrefix ../. hostProfile) + "/config"
-                  );
+                  # users/<user>[/<host>]/config, as paths inside the repo (the clone mirrors them).
+                  nixConfig.writableConfigDirs =
+                    lib.mapAttrs
+                      (_: profile: lib.mkDefault (lib.removePrefix "./" (lib.path.removePrefix ../. profile) + "/config"))
+                      {
+                        host = hostProfile;
+                        user = userProfile;
+                      };
                 }
                 (
                   if builtins.pathExists (userProfile + "/default.nix") then

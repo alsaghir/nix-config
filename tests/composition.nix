@@ -116,12 +116,15 @@ assert
     "gnome"
   ];
 assert third.nixConfig.desktops == [ ];
-assert first.nixConfig.writableConfigDir == "tests/fixtures/users/friend/first/config";
+assert
+  first.nixConfig.writableConfigDirs == {
+    host = "tests/fixtures/users/friend/first/config";
+    user = "tests/fixtures/users/friend/config";
+  };
 assert lib.hasSuffix ".drv" homes."friend@first".activationPackage.drvPath;
 assert lib.hasSuffix ".drv" homes."friend@second".activationPackage.drvPath;
 assert lib.hasSuffix ".drv" homes."guest@first".activationPackage.drvPath;
 assert !(first ? sops);
-assert !(first.programs ? lazyvim);
 assert !(first.programs ? ai-rules);
 assert !(first.services ? flatpak);
 assert

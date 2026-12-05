@@ -1,5 +1,5 @@
 # `nix flake check`: every niri user@host's native config (users/<user>/<host>/config/niri,
-# linked by nixConfig.writableConfigs) parses in niri,
+# linked by nixConfig.writableConfigs.host) parses in niri,
 # so a broken hand or DMS edit fails here instead of at login.
 {
   lib,
@@ -11,7 +11,7 @@ runCommand "niri-config" { nativeBuildInputs = [ niri ]; } (
   lib.concatMapStrings (
     home:
     let
-      inherit (home.config.nixConfig) writableConfigDir;
+      writableConfigDir = home.config.nixConfig.writableConfigDirs.host;
       dir = "$TMPDIR/${writableConfigDir}/niri";
     in
     ''

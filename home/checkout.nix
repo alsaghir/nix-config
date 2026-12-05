@@ -18,12 +18,17 @@ in
   config = {
     programs.nh.flake = lib.mkIf (cfg.checkout != null) cfg.checkout;
 
-    xdg.configFile = lib.genAttrs cfg.writableConfigs (path: {
-      source = config.lib.file.mkOutOfStoreSymlink (
-        lib.throwIf (cfg.checkout == null)
-          "nixConfig.writableConfigs needs nixConfig.checkout: they are symlinks into the clone."
-          "${cfg.checkout}/${cfg.writableConfigDir}/${path}"
-      );
-    });
+    xdg.configFile = lib.mkMerge (
+      lib.mapAttrsToList (
+        scope: paths:
+        lib.genAttrs paths (path: {
+          source = config.lib.file.mkOutOfStoreSymlink (
+            lib.throwIf (cfg.checkout == null)
+              "nixConfig.writableConfigs needs nixConfig.checkout: they are symlinks into the clone."
+              "${cfg.checkout}/${cfg.writableConfigDirs.${scope}}/${path}"
+          );
+        })
+      ) cfg.writableConfigs
+    );
   };
 }
