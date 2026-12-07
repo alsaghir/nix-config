@@ -141,10 +141,15 @@ in
     dconf.settings."org/cinnamon/desktop/applications/terminal".exec = "ghostty";
 
     # Merged with xdg.mimeApps in home/desktop/common.nix
-    xdg.mimeApps.defaultApplications = {
-      "inode/directory" = "nemo.desktop"; # VS Code and Thunar also claim folders
-      "x-scheme-handler/trash" = "nemo.desktop"; # nemo.desktop omits it; DMS dock's default runs `xdg-open trash:///`
-      "application/pdf" = "org.gnome.Papers.desktop"; # browsers, LibreOffice Draw, Krita also claim PDF
+    xdg.mimeApps = {
+      defaultApplications = {
+        "inode/directory" = "nemo.desktop"; # VS Code and Thunar also claim folders
+        "x-scheme-handler/trash" = "nemo.desktop"; # DMS dock's default runs `xdg-open trash:///`
+        "application/pdf" = "org.gnome.Papers.desktop"; # browsers, LibreOffice Draw, Krita also claim PDF
+      };
+      # nemo.desktop doesn't list x-scheme-handler/trash in MimeType=, so xdg-desktop-portal
+      # sees zero registered apps unless it is also in [Added Associations].
+      associations.added."x-scheme-handler/trash" = "nemo.desktop";
     };
 
     home.sessionVariables = {
