@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795725447,
-        "narHash": "sha256-HpQ7r5AkqpDtjEwhdPiYRNDbL9hsA8Cufa40rlgLucY=",
+        "lastModified": 1796604967,
+        "narHash": "sha256-56sHejY4gebqEZInx7X5XN3CicylCsd/Fb+REg3XWUg=",
         "ref": "refs/heads/main",
-        "rev": "f0c8cdcaa2fb653625d48fbce479025cb39be29b",
-        "revCount": 51,
+        "rev": "3dbe4cfa83db89cda3777266d0261fb6a5d2cfd8",
+        "revCount": 125,
         "type": "git",
         "url": "https://github.com/alsaghir/ai-rules.git"
       },
