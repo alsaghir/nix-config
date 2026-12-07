@@ -143,6 +143,7 @@ in
     # Merged with xdg.mimeApps in home/desktop/common.nix
     xdg.mimeApps.defaultApplications = {
       "inode/directory" = "nemo.desktop"; # VS Code and Thunar also claim folders
+      "x-scheme-handler/trash" = "nemo.desktop"; # nemo.desktop omits it; DMS dock's default runs `xdg-open trash:///`
       "application/pdf" = "org.gnome.Papers.desktop"; # browsers, LibreOffice Draw, Krita also claim PDF
     };
 
