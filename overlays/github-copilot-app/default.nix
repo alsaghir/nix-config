@@ -18,6 +18,10 @@ final: prev: {
   github-copilot-app = prev.github-copilot-app.overrideAttrs (old: {
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.patchelfUnstable ];
 
+    buildInputs = (old.buildInputs or [ ]) ++ [
+      final.libpulseaudio
+    ];
+
     appendRunpaths = (old.appendRunpaths or [ ]) ++ [
       "$ORIGIN"
       "${final.lib.getLib final.openssl_3_5}/lib"
