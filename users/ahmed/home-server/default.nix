@@ -14,19 +14,22 @@
     };
   };
 
-  # Always-on headless server: never dim, sleep, or blank the virtual display.
-  programs.plasma.powerdevil.AC = {
-    autoSuspend = {
-      action = lib.mkForce "nothing";
-      idleTimeout = lib.mkForce null;
-    };
-    dimDisplay = {
-      enable = lib.mkForce false;
-      idleTimeout = lib.mkForce null;
-    };
-    turnOffDisplay = {
-      idleTimeout = lib.mkForce "never";
-      idleTimeoutWhenLocked = lib.mkForce null;
+  # Always-on headless server: never lock, dim, sleep, or blank the virtual display.
+  programs.plasma = {
+    kscreenlocker.autoLock = false;
+    powerdevil.AC = {
+      autoSuspend = {
+        action = lib.mkForce "nothing";
+        idleTimeout = lib.mkForce null;
+      };
+      dimDisplay = {
+        enable = lib.mkForce false;
+        idleTimeout = lib.mkForce null;
+      };
+      turnOffDisplay = {
+        idleTimeout = lib.mkForce "never";
+        idleTimeoutWhenLocked = lib.mkForce null;
+      };
     };
   };
 }

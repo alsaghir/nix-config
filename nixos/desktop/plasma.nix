@@ -106,6 +106,11 @@ in
               fi
             done
 
+            # Pre-authorize KRdp in xdg-desktop-portal's permission store so
+            # xdg-desktop-portal-kde does not block on an interactive headless approval dialog.
+            ${pkgs.flatpak}/bin/flatpak permission-set kde-authorized remote-desktop org.kde.krdpserver yes || true
+            ${pkgs.flatpak}/bin/flatpak permission-set kde-authorized remote-desktop "" yes || true
+
             exec ${pkgs.kdePackages.krdp}/bin/krdpserver \
               --port 3389 \
               --certificate "$cert_file" \
