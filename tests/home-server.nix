@@ -53,7 +53,8 @@ pkgs.testers.runNixOSTest {
         )
 
     with subtest("Harmonia LAN binary cache answers on the LAN"):
-        home_server.wait_for_unit("harmonia.service")
+        # Harmonia is socket-activated: harmonia.service stays inactive until the first request.
+        home_server.wait_for_unit("harmonia.socket")
         client.wait_until_succeeds(
             "curl -sf http://home-server:5000/nix-cache-info | grep -qx 'Priority: 10'",
             timeout=60,
