@@ -7,7 +7,7 @@
 { inputs }:
 {
   imports = [
-    inputs.dms.homeModules.dank-material-shell
+    inputs.plasma-manager.homeModules.plasma-manager
     inputs.nix-flatpak.homeManagerModules.nix-flatpak
 
     ./justfile.nix
@@ -25,10 +25,6 @@
     ./ssh.nix
     ./ssh-keys.nix
     ./desktop/common.nix
-    ./desktop/gnome.nix
-    (inputs.nixpkgs.lib.modules.importApply ./desktop/dms.nix {
-      qt6ctKdeAur = inputs.qt6ct-kde-aur;
-    })
-    ./desktop/niri.nix
+    ./desktop/plasma.nix
   ];
 }

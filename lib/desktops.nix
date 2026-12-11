@@ -9,8 +9,7 @@
   options.nixConfig.desktops = lib.mkOption {
     type = lib.types.listOf (
       lib.types.enum [
-        "gnome"
-        "niri"
+        "plasma"
       ]
     );
     default = [ ];

@@ -1,7 +1,7 @@
-# ahmed on home-server: GNOME over RDP (Firefox is system-wide, hosts/home-server/default.nix),
+# ahmed on home-server: KDE Plasma over KRdp (desktop apps via home/desktop/common.nix),
 # the server's own SSH key (not the laptop's personal keys).
 { ... }:
-{ ... }:
+{ lib, ... }:
 {
   nixConfig = {
     # Age key: sops.age.keyFile in ../default.nix.
@@ -14,5 +14,10 @@
     };
   };
 
-  programs.vscode.enable = true;
+  # Always-on headless server: never dim, sleep, or blank the virtual display.
+  programs.plasma.powerdevil.AC = lib.mkForce {
+    autoSuspend.action = "nothing";
+    dimDisplay.enable = false;
+    turnOffDisplay.idleTimeout = "never";
+  };
 }

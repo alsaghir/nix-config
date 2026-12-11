@@ -52,13 +52,21 @@ pkgs.testers.runNixOSTest {
             "curl -sf http://home-server:8096/health | grep -qx Healthy", timeout=300
         )
 
+    with subtest("Harmonia LAN binary cache answers on the LAN"):
+        home_server.wait_for_unit("harmonia.service")
+        client.wait_until_succeeds(
+            "curl -sf http://home-server:5000/nix-cache-info | grep -qx 'Priority: 10'",
+            timeout=60,
+        )
+
     with subtest("nix-daemon starts without the binary cache secret"):
         home_server.succeed("systemctl start nix-daemon.service")
 
-    with subtest("GDM shows the login screen"):
+    with subtest("Plasma auto-logs in for KRdp"):
         home_server.wait_for_unit("display-manager.service")
-        home_server.wait_until_succeeds("pgrep -u gdm-greeter gnome-shell", timeout=120)
+        home_server.wait_until_succeeds("pgrep -u ahmed kwin_wayland", timeout=120)
+        home_server.wait_until_succeeds("pgrep -u ahmed plasmashell", timeout=120)
         home_server.sleep(10)
-        home_server.screenshot("gdm")
+        home_server.screenshot("plasma")
   '';
 }

@@ -39,21 +39,21 @@
       };
       # Desktops (lib/desktops.nix): enables their NixOS and Home Manager halves for every user here.
       desktops = [
-        "niri"
+        "plasma"
       ];
       # Overlays for this host only, on top of the global overlays/default.nix.
       # Applied to both its NixOS and Home Manager package sets.
       extraOverlays = [ ./overlays/github-copilot-app-igpu ];
     };
 
-    # Always-on LAN box: media (Jellyfin), GNOME over RDP.
+    # Always-on LAN box: media (Jellyfin), KDE Plasma over KRdp.
     home-server = {
       system = "x86_64-linux";
       primaryUser = "ahmed";
       userModules = {
         ahmed = [ ];
       };
-      desktops = [ "gnome" ];
+      desktops = [ "plasma" ];
     };
   };
 }

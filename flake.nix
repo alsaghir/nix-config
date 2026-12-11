@@ -22,24 +22,17 @@
     };
 
     # Desktop
-    # Dux Modular Shell (formerly DankMaterialShell). Its home-manager module
-    # is the only one supporting declarative settings/session/plugin settings.
-    dms = {
-      url = "github:duxlabs-dev/dux-shell/stable";
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
     };
 
-    dms-plugin-registry = {
-      url = "github:duxlabs-dev/dux-plugin-registry";
+    # Temporary workaround for NixOS/nixpkgs#126590 (long XDG_DATA_DIRS slowing down Plasma/Qt);
+    # shims affected Plasma wrappers via profile-level lookups. Drop once fixed upstream.
+    laminix = {
+      url = "github:jackboykin/laminix";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    # Plain source (not a flake): locked in flake.lock, bumped by `nix flake update`.
-    # Only qt6ct-shenanigans.patch is used, applied on top of nixpkgs' qt6ct.
-    qt6ct-kde-aur = {
-      # Explicit ref: AUR doesn't advertise HEAD's symref, so Nix would misread HEAD as a branch name.
-      url = "git+https://aur.archlinux.org/qt6ct-kde.git?ref=master";
-      flake = false;
     };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
@@ -96,6 +89,7 @@
         # Every host gets these; hosts/<host>/default.nix enables features (nixConfig.*.enable).
         sharedModules = [
           inputs.disko.nixosModules.disko
+          inputs.laminix.nixosModules.default
           inputs.sops-nix.nixosModules.sops
           ./nixos
           (nixpkgs.lib.modules.importApply ./nixos/core/flake-pinning.nix { inherit inputs; })
@@ -148,14 +142,9 @@
         {
           composition = import ./tests/composition.nix {
             inherit system nixpkgs;
-            inherit (inputs) home-manager sops-nix;
+            inherit (inputs) home-manager laminix sops-nix;
           };
           lint = self.lib.mkLintCheck nixpkgs.legacyPackages.${system} ./.;
-          niri-config = nixpkgs.legacyPackages.${system}.callPackage ./ci/niri-config.nix { } ./. (
-            nixpkgs.lib.filter (home: home.pkgs.stdenv.hostPlatform.system == system) (
-              builtins.attrValues self.homeConfigurations
-            )
-          );
         }
         # VM test (needs KVM): only on the host's own platform.
         // nixpkgs.lib.optionalAttrs (system == homeServer.pkgs.stdenv.hostPlatform.system) {

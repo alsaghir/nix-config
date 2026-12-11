@@ -2,9 +2,7 @@
 {
   imports = [
     ./common.nix
-    ./dms.nix
     ./fonts.nix
-    ./gnome.nix
-    ./niri.nix
+    ./plasma.nix
   ];
 }

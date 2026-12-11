@@ -2,6 +2,7 @@
 {
   imports = [
     ./jellyfin.nix
+    ./lan-cache.nix
     ./nix-ld.nix
     ./openssh.nix
     ./virtualisation.nix

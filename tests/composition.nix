@@ -3,6 +3,7 @@
 {
   nixpkgs,
   home-manager,
+  laminix,
   sops-nix,
   system,
 }:
@@ -25,8 +26,7 @@ let
         inherit system;
         primaryUser = "friend";
         desktops = [
-          "niri"
-          "gnome"
+          "plasma"
         ];
         userModules = {
           friend = [ ];
@@ -85,6 +85,7 @@ let
     inputs = { };
     self.rev = "composition-test";
     sharedModules = [
+      laminix.nixosModules.default # mirrors flake.nix; nixos/desktop/plasma.nix sets environment.laminix.*
       sops-nix.nixosModules.sops # mirrors flake.nix; nixos/ modules set sops.* options
       ../nixos
       (lib.modules.importApply ../nixos/core/flake-pinning.nix {
@@ -112,8 +113,7 @@ assert second.home.homeDirectory == "/srv/friend";
 assert second.home.sessionVariables.PROFILE_HOST == "registry";
 assert
   first.nixConfig.desktops == [
-    "niri"
-    "gnome"
+    "plasma"
   ];
 assert third.nixConfig.desktops == [ ];
 assert
@@ -154,13 +154,13 @@ assert
     && !systemConfig.config.nix.channel.enable
     # all nixos/ modules import cleanly, are off unless enabled, and take host parameters
     # registry desktops enable their modules; the host's own `enable = false` wins
-    && systemConfig.config.programs.niri.enable
-    && !systemConfig.config.services.desktopManager.gnome.enable
+    && !systemConfig.config.services.desktopManager.plasma6.enable
     && !systemConfig.config.services.openssh.enable
     && systemConfig.config.boot.loader.systemd-boot.enable
     && !systemConfig.config.boot.loader.grub.enable
     && !systemConfig.config.hardware.bluetooth.enable
     && !systemConfig.config.services.k3s.enable
+    && !systemConfig.config.services.harmonia.cache.enable
     && systemConfig.config.services.jellyfin.enable
     &&
       systemConfig.config.systemd.services.jellyfin.serviceConfig.BindReadOnlyPaths
