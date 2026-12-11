@@ -95,7 +95,12 @@
             { iconTasks = { }; }
             "org.kde.plasma.marginsseparator"
             { systemTray = { }; }
-            { digitalClock.time.format = "12h"; }
+            {
+              digitalClock = {
+                time.format = "12h";
+                date.position = "besideTime";
+              };
+            }
             "org.kde.plasma.showdesktop"
           ];
         }

@@ -12,7 +12,7 @@
     LC_NUMERIC = "en_GB.UTF-8";
     LC_PAPER = "en_GB.UTF-8";
     LC_TELEPHONE = "en_GB.UTF-8";
-    LC_TIME = "en_GB.UTF-8";
+    LC_TIME = "en_AU.UTF-8";
   };
   i18n.extraLocales = [
     "en_AG/UTF-8"
