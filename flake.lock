@@ -60,6 +60,26 @@
         "type": "github"
       }
     },
+    "kiri": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796979064,
+        "narHash": "sha256-hsFQT8UUWzUrhJOIbhJdLeM7fLFUC2DIP08RRlQz1bw=",
+        "owner": "SeniorMatt",
+        "repo": "kiri",
+        "rev": "01b95fbaeff0ccfb327b91026084efb60ba5a788",
+        "type": "github"
+      },
+      "original": {
+        "owner": "SeniorMatt",
+        "repo": "kiri",
+        "type": "github"
+      }
+    },
     "laminix": {
       "inputs": {
         "nixpkgs": [
@@ -160,6 +180,7 @@
         "ai-rules": "ai-rules",
         "disko": "disko",
         "home-manager": "home-manager",
+        "kiri": "kiri",
         "laminix": "laminix",
         "nix-flatpak": "nix-flatpak",
         "nix-index-database": "nix-index-database",

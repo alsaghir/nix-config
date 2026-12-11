@@ -50,6 +50,9 @@
         "text/html" = "firefox.desktop";
       };
     };
+    # Plasma and desktop apps atomically rewrite mimeapps.list into a regular file,
+    # replacing HM's symlink; force-reclaim it on switch so activation never fails.
+    xdg.configFile."mimeapps.list".force = true;
 
     home.packages = with pkgs; [
       adwaita-icon-theme

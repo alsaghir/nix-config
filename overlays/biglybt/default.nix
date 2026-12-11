@@ -41,7 +41,6 @@ final: prev: rec {
     preFixup = ''
       gappsWrapperArgs+=(
         --set BIGLYBT_ICON $out/share/biglybt/biglybt.svg
-        --set GTK_THEME "Adwaita"
         # SWT's file/folder dialogs are GtkFileChooserNative, which GTK3 sends through the
         # portal (the desktop's file chooser) only when sandboxed or with this set; otherwise it
         # shows GTK's built-in dialog. Per app, not global: set session-wide it would also reach

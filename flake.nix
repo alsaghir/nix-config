@@ -35,6 +35,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Scrollable niri-style KWin tiling script + C++ clipping/focus effects (installed at NixOS
+    # level so KWin finds its Qt plugins on QT_PLUGIN_PATH; off until toggled via `kiri-mode`).
+    kiri = {
+      url = "github:SeniorMatt/kiri";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
 
     # Weekly prebuilt nix-index database (command-not-found lookups without a local index run).
@@ -89,6 +96,7 @@
         # Every host gets these; hosts/<host>/default.nix enables features (nixConfig.*.enable).
         sharedModules = [
           inputs.disko.nixosModules.disko
+          inputs.kiri.nixosModules.default
           inputs.laminix.nixosModules.default
           inputs.sops-nix.nixosModules.sops
           ./nixos
@@ -142,7 +150,12 @@
         {
           composition = import ./tests/composition.nix {
             inherit system nixpkgs;
-            inherit (inputs) home-manager laminix sops-nix;
+            inherit (inputs)
+              home-manager
+              kiri
+              laminix
+              sops-nix
+              ;
           };
           lint = self.lib.mkLintCheck nixpkgs.legacyPackages.${system} ./.;
         }

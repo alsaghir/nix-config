@@ -42,6 +42,23 @@ in
   # with the compositor, finds no WAYLAND_DISPLAY ("cannot open display") and hits the start limit.
   systemd.user.services.remmina.Unit.After = [ "graphical-session.target" ];
 
+  # BiglyBT under Wayland reports `java BiglyBT Extreme Mod`, so KWin doesn't match it to
+  # biglybt.desktop and falls back to the generic Wayland icon in Alt+Tab / taskbar.
+  programs.plasma.window-rules = [
+    {
+      description = "BiglyBT desktop file mapping";
+      match.window-class = {
+        value = "BiglyBT Extreme Mod";
+        type = "substring";
+        match-whole = false;
+      };
+      apply.desktopfile = {
+        value = "biglybt";
+        apply = "force";
+      };
+    }
+  ];
+
   xdg.configFile."autostart/vesktop.desktop" = {
     force = true;
     text = ''
@@ -114,5 +131,6 @@ in
     "com.getpostman.Postman"
     "com.github.IsmaelMartinez.teams_for_linux"
     "com.github.tchx84.Flatseal"
+    "org.kde.kwi"
   ];
 }

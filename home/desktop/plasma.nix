@@ -36,10 +36,12 @@
 
     home.packages = with pkgs; [
       klassy
+      kdePackages.krohnkite # installed only; toggle on/off in System Settings → KWin Scripts
       kdePackages.kcolorchooser
       kdePackages.filelight
       kdePackages.kcharselect
       wl-clipboard
+      #kwi
 
       # KIO refuses to trash once the trash's apparent size passes 10% of the partition
       # ("The trash is full"), counting sparse torrent files at full size. Ship a default under

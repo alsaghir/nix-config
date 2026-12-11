@@ -3,6 +3,7 @@
 {
   nixpkgs,
   home-manager,
+  kiri,
   laminix,
   sops-nix,
   system,
@@ -85,6 +86,7 @@ let
     inputs = { };
     self.rev = "composition-test";
     sharedModules = [
+      kiri.nixosModules.default # mirrors flake.nix; nixos/desktop/plasma.nix sets programs.kiri.enable
       laminix.nixosModules.default # mirrors flake.nix; nixos/desktop/plasma.nix sets environment.laminix.*
       sops-nix.nixosModules.sops # mirrors flake.nix; nixos/ modules set sops.* options
       ../nixos

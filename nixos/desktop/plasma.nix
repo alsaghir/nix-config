@@ -52,6 +52,10 @@ in
         # Unlike the Home Manager service, this also opens KDE Connect's firewall ports.
         programs.kdeconnect.enable = true;
 
+        # Installs Kiri's KWin script and C++ effects into the system QT_PLUGIN_PATH so KWin
+        # loads the per-monitor clipping effect; stays off until toggled via `kiri-mode toggle`.
+        programs.kiri.enable = true;
+
         # Temporary workaround for NixOS/nixpkgs#126590 (long XDG_DATA_DIRS slowing down Plasma/Qt);
         # drop once fixed upstream. pruneProfiles stays false because HM is standalone (~/.nix-profile).
         environment.laminix = {
