@@ -44,8 +44,16 @@ environment {
 }
 
 binds {
-    // The only bind DMS's binds.kdl lacks; DMS's keybind GUI edits dms/binds.kdl.
+    // Binds DMS's binds.kdl lacks; DMS's keybind GUI edits dms/binds.kdl.
     Mod+Shift+Space hotkey-overlay-title="Switch Keyboard Layout" { switch-layout "next"; }
+    // Capture a region via DMS (multi-monitor niri) and pipe into Gradia;
+    // staging to a temp file avoids opening an empty Gradia window on cancel (Esc).
+    Shift+Print hotkey-overlay-title="Screenshot: Region & Annotate" {
+        spawn-sh "f=$(mktemp --suffix=.png); trap 'rm -f \"$f\"' EXIT; dms screenshot --no-file --no-clipboard --no-notify --stdout > \"$f\" && [ -s \"$f\" ] && gradia < \"$f\""
+    }
+    Shift+XF86Launch1 hotkey-overlay-title="Screenshot: Region & Annotate" {
+        spawn-sh "f=$(mktemp --suffix=.png); trap 'rm -f \"$f\"' EXIT; dms screenshot --no-file --no-clipboard --no-notify --stdout > \"$f\" && [ -s \"$f\" ] && gradia < \"$f\""
+    }
 }
 
 spawn-at-startup "dms" "run"
