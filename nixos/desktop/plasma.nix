@@ -46,8 +46,14 @@ in
         services.desktopManager.plasma6.enable = true;
         services.displayManager.plasma-login-manager.enable = true;
 
-        # Music player; mpv/VLC/Haruna cover media.
-        environment.plasma6.excludePackages = [ pkgs.kdePackages.elisa ];
+        # Music player (mpv/VLC/Haruna cover media) and Discover (Nix + nix-flatpak manage packages).
+        environment.plasma6.excludePackages = [
+          pkgs.kdePackages.elisa
+          pkgs.kdePackages.discover
+        ];
+
+        # Drops Akonadi, MariaDB, KMail, Kontact, and Merkuro (Thunderbird is used instead).
+        programs.kde-pim.enable = false;
 
         # Unlike the Home Manager service, this also opens KDE Connect's firewall ports.
         programs.kdeconnect.enable = true;

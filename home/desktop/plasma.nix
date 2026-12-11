@@ -175,7 +175,24 @@
           WindowOutlineStyleActive = "WindowOutlineAccentColor";
           WindowOutlineThickness = 4.0;
         };
+
+        # Filename-only indexing; skip heavy build/torrent churn directories.
+        baloofilerc = {
+          "Basic Settings"."Indexing-Enabled" = true;
+          General = {
+            "only basic indexing" = true;
+            "exclude folders[$e]" = "$HOME/Projects,$HOME/Downloads";
+          };
+        };
       };
     };
+
+    # Rebuild KDE's KSycoca cache on switch so newly installed HM/Flatpak apps appear in
+    # Kickoff and KRunner immediately without logging out.
+    home.activation.refreshPlasmaMenu = lib.hm.dag.entryAfter [ "installPackages" ] ''
+      if [[ -v DBUS_SESSION_BUS_ADDRESS ]]; then
+        run ${pkgs.kdePackages.kservice}/bin/kbuildsycoca6 --noincremental || true
+      fi
+    '';
   };
 }

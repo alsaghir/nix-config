@@ -14,9 +14,10 @@
     };
   };
 
-  # Always-on headless server: never lock, dim, sleep, or blank the virtual display.
+  # Always-on headless server: never lock, dim, sleep, blank the virtual display, or index files.
   programs.plasma = {
     kscreenlocker.autoLock = false;
+    configFile.baloofilerc."Basic Settings"."Indexing-Enabled" = lib.mkForce false;
     powerdevil.AC = {
       autoSuspend = {
         action = lib.mkForce "nothing";
