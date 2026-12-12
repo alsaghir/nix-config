@@ -81,7 +81,11 @@
 
       panels = [
         {
-          location = "top";
+          location = "right";
+          screen = [
+            0
+            1
+          ]; # Use "all" for all monitors
           lengthMode = "fit";
           # https://nix-community.github.io/plasma-manager/options.xhtml#opt-programs.plasma.panels._.widgets
           widgets = [
@@ -95,13 +99,26 @@
             { iconTasks = { }; }
             "org.kde.plasma.marginsseparator"
             { systemTray = { }; }
+            "org.kde.plasma.showdesktop"
+          ];
+        }
+
+        {
+          location = "top";
+          screen = [
+            0
+          ]; # Use "all" for all monitors
+          lengthMode = "fit";
+          alignment = "left";
+          hiding = "windowsgobelow";
+          # https://nix-community.github.io/plasma-manager/options.xhtml#opt-programs.plasma.panels._.widgets
+          widgets = [
             {
               digitalClock = {
                 time.format = "12h";
                 date.position = "besideTime";
               };
             }
-            "org.kde.plasma.showdesktop"
           ];
         }
       ];
