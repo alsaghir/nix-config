@@ -100,17 +100,11 @@ in
     smplayer
     vlc
     haruna
-    (wrappers.mkGSettingsApp {
-      inherit pkgs;
-      pkg = krita;
-      primaryDesktopFile = "org.kde.krita.desktop";
-    })
     slack
     (wrappers.mkCleanGtk {
       inherit pkgs;
       pkg = pkgs.libreoffice;
     })
-    gradia
     _7zz-rar
     unrar
     jetbrains-toolbox
@@ -131,6 +125,5 @@ in
     "com.getpostman.Postman"
     "com.github.IsmaelMartinez.teams_for_linux"
     "com.github.tchx84.Flatseal"
-    "org.kde.kwi"
   ];
 }

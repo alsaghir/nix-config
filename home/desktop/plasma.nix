@@ -41,7 +41,7 @@
       kdePackages.filelight
       kdePackages.kcharselect
       wl-clipboard
-      #kwi
+      kwi
 
       # KIO refuses to trash once the trash's apparent size passes 10% of the partition
       # ("The trash is full"), counting sparse torrent files at full size. Ship a default under

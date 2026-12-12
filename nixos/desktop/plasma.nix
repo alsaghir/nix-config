@@ -50,6 +50,7 @@ in
         environment.plasma6.excludePackages = [
           pkgs.kdePackages.elisa
           pkgs.kdePackages.discover
+          pkgs.kdePackages.konsole
         ];
 
         # Drops Akonadi, MariaDB, KMail, Kontact, and Merkuro (Thunderbird is used instead).
