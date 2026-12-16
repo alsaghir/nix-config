@@ -40,6 +40,7 @@
       kdePackages.kcolorchooser
       kdePackages.filelight
       kdePackages.kcharselect
+      kdePackages.kcalc
       wl-clipboard
       kwi
 
