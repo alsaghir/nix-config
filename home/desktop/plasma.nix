@@ -170,7 +170,10 @@
 
       configFile = {
         kwinrc = {
-          Plugins.desktopchangeosdEnabled = true;
+          Plugins = {
+            blurEnabled = false;
+            desktopchangeosdEnabled = true;
+          };
           "Effect-slide".SlideBackground = false;
           Windows = {
             FocusPolicy = "FocusFollowsMouse";
@@ -187,12 +190,14 @@
           };
         };
 
-        "klassy/klassyrc".WindowOutlineStyle = {
-          WindowOutlineCustomColorActive = "61,174,233";
-          WindowOutlineCustomColorInactive = "239,240,241";
-          WindowOutlineStyleActive = "WindowOutlineAccentColor";
-          WindowOutlineThickness = 4.0;
-        };
+        /*
+          "klassy/klassyrc".WindowOutlineStyle = {
+            WindowOutlineCustomColorActive = "61,174,233";
+            WindowOutlineCustomColorInactive = "239,240,241";
+            WindowOutlineStyleActive = "WindowOutlineAccentColor";
+            WindowOutlineThickness = 4.0;
+          };
+        */
 
         # Filename-only indexing; skip heavy build/torrent churn directories.
         baloofilerc = {
