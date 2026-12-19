@@ -161,7 +161,8 @@ assert
     && systemConfig.config.boot.loader.systemd-boot.enable
     && !systemConfig.config.boot.loader.grub.enable
     && !systemConfig.config.hardware.bluetooth.enable
-    && !systemConfig.config.services.k3s.enable
+    && !systemConfig.config.virtualisation.docker.enable
+    && !systemConfig.config.virtualisation.libvirtd.enable
     && !systemConfig.config.services.harmonia.cache.enable
     && systemConfig.config.services.jellyfin.enable
     &&

@@ -19,7 +19,9 @@
         "video"
         "render"
         "input"
-        "podman"
+        "docker"
+        "libvirtd"
+        "kvm"
       ];
       # Public (not secret): the laptop's ~/.ssh/id_ed25519.pub, whose private half is in sops.
       sshAuthorizedKeys = [

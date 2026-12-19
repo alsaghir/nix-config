@@ -34,4 +34,18 @@
     };
   };
   networking.dhcpcd.extraConfig = "nohook resolv.conf";
+
+  # Pin Netlify-hosted docs/Nix sites to Netlify's reachable load-balancer IP.
+  networking.extraHosts = ''
+    75.2.60.5 docs.kargo.io
+    75.2.60.5 flake.parts
+    75.2.60.5 flakehub.com
+    75.2.60.5 flakehub.com
+    75.2.60.5 kops.sigs.k8s.io
+    75.2.60.5 nix.dev
+    75.2.60.5 protondb.com
+    75.2.60.5 search.nixos.org
+    75.2.60.5 status.nixos.org
+    75.2.60.5 www.protondb.com
+  '';
 }
