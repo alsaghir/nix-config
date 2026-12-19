@@ -139,7 +139,11 @@ in
         };
 
         # Overrides the module's mkDefault `ls = "eza"` in bash and zsh
-        home.shellAliases.ls = "eza -laho";
+        home.shellAliases = {
+          ls = "eza -laho";
+          # Move to Freedesktop Trash instead of permanent rm (keeps real `rm` safe for remote muscle memory)
+          del = "trash-put";
+        };
 
         home.packages = with pkgs; [
           # Basics
@@ -148,8 +152,9 @@ in
 
           openssh
 
-          # rm wrapper that refuses to delete protected paths
+          # rm wrapper that refuses to delete protected paths, plus Freedesktop Trash CLI (`del`)
           safe-rm
+          trash-cli
 
           # Disk usage
           ncdu
@@ -164,6 +169,25 @@ in
           nix-tree
         ];
       }
+
+      (lib.mkIf pkgs.stdenv.isLinux {
+        # Auto-purge Freedesktop Trash items older than 30 days (covers both CLI `del` and GUI file managers).
+        systemd.user.services.trash-empty = {
+          Unit.Description = "Empty Trash items older than 30 days";
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${pkgs.trash-cli}/bin/trash-empty -f 30";
+          };
+        };
+        systemd.user.timers.trash-empty = {
+          Unit.Description = "Daily Trash cleanup (30-day retention)";
+          Timer = {
+            OnCalendar = "daily";
+            Persistent = true;
+          };
+          Install.WantedBy = [ "timers.target" ];
+        };
+      })
 
       (lib.mkIf cfg.blesh.enable {
         # Loaded before anything binds keys, attached after everything else (prompt included;

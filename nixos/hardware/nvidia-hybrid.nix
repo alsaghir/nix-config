@@ -43,52 +43,6 @@ let
       };
     };
   };
-
-  # https://wiki.nixos.org/wiki/NVIDIA#Graphical_corruption_and_system_crashes_on_suspend/resume
-  # https://discourse.nixos.org/t/black-screen-after-suspend-hibernate-with-nvidia/54341/6
-  # https://discourse.nixos.org/t/suspend-problem/54033/28
-  gnomeSuspendServices = {
-    systemd = {
-      # See linked discussions — may be removable in the future
-      services.systemd-suspend.environment.SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false";
-
-      services."gnome-suspend" = {
-        description = "Suspend GNOME Shell";
-        before = [
-          "systemd-suspend.service"
-          "systemd-hibernate.service"
-          "nvidia-suspend.service"
-          "nvidia-hibernate.service"
-        ];
-        wantedBy = [
-          "systemd-suspend.service"
-          "systemd-hibernate.service"
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          # "-": tolerate no gnome-shell running (e.g. niri session)
-          ExecStart = "-${pkgs.procps}/bin/pkill -f -STOP ${pkgs.gnome-shell}/bin/gnome-shell";
-        };
-      };
-
-      services."gnome-resume" = {
-        description = "Resume GNOME Shell";
-        after = [
-          "systemd-suspend.service"
-          "systemd-hibernate.service"
-          "nvidia-resume.service"
-        ];
-        wantedBy = [
-          "systemd-suspend.service"
-          "systemd-hibernate.service"
-        ];
-        serviceConfig = {
-          Type = "oneshot";
-          ExecStart = "-${pkgs.procps}/bin/pkill -f -CONT ${pkgs.gnome-shell}/bin/gnome-shell";
-        };
-      };
-    };
-  };
 in
 {
   options.nixConfig.hardware.nvidia-hybrid.enable =
@@ -129,25 +83,15 @@ in
           };
         };
 
-        # Provide an offload wrapper so you can run discrete GPU on demand:
-        #   prime-run <program>
-        # This avoids polluting global modules and keeps GPU bits where they belong.
-        environment.systemPackages = with pkgs; [
-          (writeShellScriptBin "prime-run" ''
-            export __NV_PRIME_RENDER_OFFLOAD=1
-            export __GLX_VENDOR_LIBRARY_NAME=nvidia
-            export __VK_LAYER_NV_optimus=NVIDIA_only
-            exec "$@"
-          '')
-        ];
+        # Exposes switcherooctl so Plasma's launcher/Dolphin offers "Launch using Dedicated Graphics Card".
+        services.switcherooControl.enable = true;
 
         environment.shellAliases = {
           gpustat = "nvidia-smi";
-          offload-gl = "__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia glxinfo -B | egrep 'OpenGL (vendor|renderer)'";
+          offload-gl = "nvidia-offload glxinfo -B | grep -E 'OpenGL (vendor|renderer)'";
         };
       }
       nvidiaSuspendServices
-      gnomeSuspendServices
     ]
   );
 }
