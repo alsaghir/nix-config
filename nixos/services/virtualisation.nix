@@ -14,7 +14,7 @@
     # Socket-activated: 0 RAM/CPU until a `docker` command runs.
     virtualisation.docker = {
       enable = true;
-      enableOnDemand = true;
+      enableOnBoot = false;
       autoPrune = {
         enable = true;
         dates = "weekly";
