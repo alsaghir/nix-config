@@ -4,6 +4,7 @@
   nixpkgs,
   home-manager,
   kiri,
+  konveyor,
   laminix,
   sops-nix,
   system,
@@ -87,6 +88,7 @@ let
     self.rev = "composition-test";
     sharedModules = [
       kiri.nixosModules.default # mirrors flake.nix; nixos/desktop/plasma.nix sets programs.kiri.enable
+      konveyor.nixosModules.default # mirrors flake.nix; hosts/asus-laptop sets programs.konveyor.enable
       laminix.nixosModules.default # mirrors flake.nix; nixos/desktop/plasma.nix sets environment.laminix.*
       sops-nix.nixosModules.sops # mirrors flake.nix; nixos/ modules set sops.* options
       ../nixos

@@ -35,6 +35,8 @@
   };
 
   programs.steam.enable = true;
+  # Scrolling column tiling KWin plugin + widgets (toggle in System Settings → KWin Scripts)
+  programs.konveyor.enable = true;
   services.printing.enable = true;
   # VPN daemon + warp-cli; GUI: "Cloudflare WARP" launcher (warp-taskbar tray icon)
   services.cloudflare-warp.enable = true;
