@@ -6,6 +6,7 @@
 {
   lib,
   registry ? import ../registry.nix,
+  root ? ../.,
   usersDir ? ../users,
   hostsDir ? ../hosts,
 }:
@@ -142,7 +143,7 @@ let
                   # users/<user>[/<host>]/config, as paths inside the repo (the clone mirrors them).
                   nixConfig.writableConfigDirs =
                     lib.mapAttrs
-                      (_: profile: lib.mkDefault (lib.removePrefix "./" (lib.path.removePrefix ../. profile) + "/config"))
+                      (_: profile: lib.mkDefault (lib.removePrefix "./" (lib.path.removePrefix root profile) + "/config"))
                       {
                         host = hostProfile;
                         user = userProfile;
