@@ -27,7 +27,7 @@ in
         nh home switch
 
     clean:
-        nh clean all --keep 3
+        nh clean all --ask --keep 3 --keep-since 30d --keep-one
 
     generations:
         nix-env --list-generations --profile /nix/var/nix/profiles/system
