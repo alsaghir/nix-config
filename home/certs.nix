@@ -84,13 +84,15 @@ in
       "NODE_EXTRA_CA_CERTS"
     ] (_: cfg.bundlePath);
 
-    # After sops-nix (when imported): its entry restarts the oneshot that decrypts secrets, so
-    # runtime files that are sops secrets are current before the bundle reads them.
+    # After sops-nix and reloadSystemd (when imported): reloadSystemd restarts a newly
+    # added or updated sops-nix.service, so runtime files that are sops secrets are current
+    # before the bundle reads them.
     home.activation.caBundle =
       lib.hm.dag.entryAfter
         [
           "writeBoundary"
           "sops-nix"
+          "reloadSystemd"
         ]
         ''
           run ${lib.getExe rebuild}
