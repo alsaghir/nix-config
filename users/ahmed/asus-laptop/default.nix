@@ -1,6 +1,7 @@
 # ahmed on asus-laptop (desktops: registry.nix): personal apps, Flatpak, AI CLIs, personal SSH keys.
 { ... }:
 {
+  config,
   lib,
   pkgs,
   ...
@@ -15,6 +16,12 @@ in
 
   nixConfig = {
     ai.enable = true;
+    # Extra TLS root CA (encrypted in ./extra-ca.yaml) for intercepting networks:
+    # populates SSL_CERT_FILE, GIT_SSL_CAINFO, NODE_EXTRA_CA_CERTS, etc. for CLI/Electron apps.
+    certs = {
+      enable = true;
+      runtimeCertificateFiles = [ config.sops.secrets.extra_ca.path ];
+    };
     flatpak.enable = true;
     # Personal keys (age key: sops.age.keyFile in ../default.nix).
     ssh-keys = {
@@ -35,6 +42,46 @@ in
     mpv.enable = true;
     thunderbird.enable = true;
     vesktop.enable = true;
+  };
+
+  sops.secrets.extra_ca = {
+    sopsFile = ./extra-ca.yaml;
+    key = "ca_cert";
+  };
+
+  # Firefox trusts the decrypted extra CA automatically without manual import.
+  programs.firefox.policies.Certificates.Install = [ config.sops.secrets.extra_ca.path ];
+
+  # Rebuild ~/.local/state/ca-bundle.pem and sync ~/.pki/nssdb (Edge/Chromium) right after
+  # sops-nix decrypts extra_ca at login or on `nh home switch`.
+  systemd.user.services.ca-bundle-sync = {
+    Unit = {
+      Description = "Rebuild user CA bundle and sync NSS DB with extra CA";
+      After = [ "sops-nix.service" ];
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = toString (
+        pkgs.writeShellScript "ca-bundle-sync" ''
+          set -euo pipefail
+          ${lib.getExe config.nixConfig.certs.rebuildPackage}
+          ca=${lib.escapeShellArg config.sops.secrets.extra_ca.path}
+          if [ -s "$ca" ]; then
+            nssdb="$HOME/.pki/nssdb"
+            mkdir -p "$nssdb"
+            if [ ! -f "$nssdb/cert9.db" ]; then
+              ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -N --empty-password
+            fi
+            ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -D -n "extra-ca" 2>/dev/null || true
+            ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -A -t "C,," -n "extra-ca" -i "$ca"
+          fi
+        ''
+      );
+    };
+    Install.WantedBy = [
+      "default.target"
+      "sops-nix.service"
+    ];
   };
 
   services.remmina.enable = true;

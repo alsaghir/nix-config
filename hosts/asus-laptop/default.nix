@@ -1,7 +1,12 @@
 # NixOS entry point for asus-laptop (built because registry.nix lists it and this file exists).
 # Every module of nixos/ is already imported (flake.nix); this file switches features on and
 # holds laptop-only facts.
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./hardware-configuration.nix
@@ -39,12 +44,42 @@
 
   # System sops identity: no SSH host key here (openssh is off), so system secrets use the
   # primary user's age key (ahmed_asus_laptop in .sops.yaml); root reads it at activation.
-  sops.age.keyFile = "${
-    config.users.users.${config.nixConfig.primaryUser}.home
-  }/.config/sops/age/keys.txt";
+  sops = {
+    age.keyFile = "${
+      config.users.users.${config.nixConfig.primaryUser}.home
+    }/.config/sops/age/keys.txt";
+    # Same encrypted extra root CA as users/ahmed/asus-laptop/default.nix, so root's nix-daemon
+    # can also fetch over TLS-intercepting networks during `nh os switch`.
+    secrets.extra_ca_cert = {
+      sopsFile = ../../users/ahmed/asus-laptop/extra-ca.yaml;
+      key = "ca_cert";
+    };
+  };
   # Secrets are set up during initrd activation, before /home would otherwise be mounted;
   # without this the key is missing at boot and the nix-daemon gets no B2 credentials.
   fileSystems."/home".neededForBoot = true;
+
+  systemd.services.nix-daemon-ca-bundle = {
+    description = "Build CA bundle with extra root CA for nix-daemon";
+    before = [ "nix-daemon.service" ];
+    wantedBy = [ "nix-daemon.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      tmp=$(mktemp /run/nix-daemon-ca-bundle.XXXXXX)
+      cat ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt > "$tmp"
+      ca=${lib.escapeShellArg config.sops.secrets.extra_ca_cert.path}
+      if [ -s "$ca" ]; then
+        printf '\n' >> "$tmp"
+        cat "$ca" >> "$tmp"
+      fi
+      chmod 0644 "$tmp"
+      mv -f "$tmp" /run/nix-daemon-ca-bundle.crt
+    '';
+  };
+  systemd.services.nix-daemon.environment.NIX_SSL_CERT_FILE = "/run/nix-daemon-ca-bundle.crt";
 
   # Laptop-only kernel choice (keep servers/VMs on default kernel)
   boot.kernelPackages = pkgs.linuxPackages_zen;
