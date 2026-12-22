@@ -6,6 +6,7 @@
 [
   (import ./biglybt)
   (import ./posthog)
+  (import ./azure-mcp)
   (import ./github-copilot-app)
   (import ./pkgs.nix)
 ]
