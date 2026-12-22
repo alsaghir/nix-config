@@ -1,5 +1,5 @@
 # Compositor-agnostic desktop base: audio, input, removable media, Flatpak, fonts.
-# Enabled by each desktop (nixos/desktop/niri.nix, …), rarely by hosts directly.
+# Enabled by each desktop (nixos/desktop/plasma.nix), rarely by hosts directly.
 {
   config,
   lib,

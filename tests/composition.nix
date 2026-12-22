@@ -137,7 +137,7 @@ assert
       (lib.evalModules {
         modules = [
           ../lib/desktops.nix
-          { nixConfig.desktops = [ "dms" ]; }
+          { nixConfig.desktops = [ "not-a-desktop" ]; }
         ];
       }).config.nixConfig.desktops
       true

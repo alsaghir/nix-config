@@ -29,7 +29,8 @@
 
     programs.vscode = {
       enable = true;
-      # VS Code picks the keyring from XDG_CURRENT_DESKTOP and doesn't know "niri"; name it explicitly.
+      # Secret Service API (KWallet serves it). Pinned rather than detected from XDG_CURRENT_DESKTOP,
+      # where KDE selects VS Code's separate kwallet backend and stored logins would not carry over.
       argvSettings = {
         password-store = "gnome-libsecret";
         enable-crash-reporter = false;
