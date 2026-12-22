@@ -5,16 +5,13 @@
 }:
 {
   networking.networkmanager.enable = true;
-  networking.nameservers = [
-    "8.8.8.8"
-    "8.8.4.4"
-  ];
   services.resolved = {
     enable = true;
     settings.Resolve = {
       DNSOverTLS = "false";
-      DNSSEC = "true";
-      Domains = [ "~." ];
+      # allow-downgrade validates DNSSEC when supported without breaking corporate internal DNS.
+      DNSSEC = "allow-downgrade";
+      # Used only when DHCP provides no nameservers (corporate Wi-Fi blocks outbound 8.8.8.8).
       FallbackDNS = [
         "8.8.8.8"
         "8.8.4.4"
@@ -39,7 +36,6 @@
   networking.extraHosts = ''
     75.2.60.5 docs.kargo.io
     75.2.60.5 flake.parts
-    75.2.60.5 flakehub.com
     75.2.60.5 flakehub.com
     75.2.60.5 kops.sigs.k8s.io
     75.2.60.5 nix.dev
