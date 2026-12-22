@@ -68,23 +68,20 @@ nixConfig.services.jellyfin = {
 ```
 
 Desktops are the exception: each has a NixOS half and a Home Manager half that only work
-together, so a host lists them once in the registry (`hosts.<host>.desktops = [ "niri" ];`,
+together, so a host lists them once in the registry (`hosts.<host>.desktops = [ "plasma" ];`,
 schema in `lib/desktops.nix`), which turns on both halves for every user of that host. A user
 or host opts out with `nixConfig.desktop.<name>.enable = false`.
 
 Option path = file path: `nixos/hardware/bluetooth.nix` → `nixConfig.hardware.bluetooth`,
-`home/desktop/niri.nix` → `nixConfig.desktop.niri`. A desktop enables its parts with
-`lib.mkDefault` (so `nixConfig.desktop.dms.enable = false` still works). `nixos/core/`,
+`home/desktop/plasma.nix` → `nixConfig.desktop.plasma`. `nixos/core/`,
 `home/justfile.nix` and `home/checkout.nix` are always on; core takes host parameters such as
 `nixConfig.core.boot.loader` (`systemd-boot` default, or `grub-bios` for firmware that
 cannot boot Linux via UEFI). `nixConfig.checkout` is the path of this repo's clone, set
 once per user (`users/<user>/default.nix`); nh and the justfile read it. Configs edited
 at runtime (`nixConfig.writableConfigs`) are symlinks into the clone, mirroring `~/.config`, so
-`git diff` shows every GUI or hand edit: `.host` entries (DMS settings, the native niri config)
-under `users/<user>/<host>/config/`, `.user` entries (the LazyVim config, plugins pinned by its
-`lazy-lock.json`) under `users/<user>/config/`, shared by all of the user's machines.
-Monitors included: DMS Settings → Displays writes `niri/dms/outputs.kdl` and display profiles
-(`niri/dms/profiles/`), switched automatically as monitors connect.
+`git diff` shows every GUI or hand edit: `.host` entries under `users/<user>/<host>/config/`,
+`.user` entries (the LazyVim config, plugins pinned by its `lazy-lock.json`) under
+`users/<user>/config/`, shared by all of the user's machines.
 A setting that is one upstream option
 (`programs.steam.enable`) is set directly in the host, without a wrapper module.
 
@@ -99,15 +96,15 @@ lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci 
 lib/lan-cache.nix    LAN Harmonia caches: which hosts serve, port, priority (servers and clients read it)
 lib/ca-bundle.nix    CA bundle writer: public roots + extra PEM files (home/certs.nix, nixos/core/certs.nix)
 lib/wrappers.nix     package wrappers (pure functions of pkgs)
-ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check; niri-config.nix `niri validate` of each native niri config
+ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check
 hosts/<host>/        NixOS entry point: feature flags, hardware, disko, host facts
 nixos/               NixOS modules, all imported by nixos/default.nix
   core/              baseline for every host (always on; boot loader, users, nix, network, nix-daemon CAs)
-  desktop/           niri.nix (niri + the DMS greeter in dms.nix, on top of common.nix) or gnome.nix (GDM, optional declarative RDP via sops); all add fonts.nix
+  desktop/           plasma.nix (KDE Plasma 6, plasma-login-manager, optional headless KRdp via sops, on top of common.nix); adds fonts.nix
   hardware/          asus, bluetooth, nvidia-hybrid
   services/          jellyfin, lan-cache (Harmonia on every lib/lan-cache.nix server), nix-ld, openssh (key-only), virtualisation
 home/                Home Manager modules, all imported by home/default.nix
-  desktop/           niri.nix session, dms.nix shell, gnome.nix GNOME dconf + extensions, common.nix GUI base (browser, terminal, editor, theming)
+  desktop/           plasma.nix (plasma-manager defaults, KWin, shortcuts, Baloo), common.nix GUI base (browser, terminal, editor, theming)
   cli.nix lazyvim.nix  shell + CLI tools; Neovim with the tools the LazyVim config expects
   dev.nix ai.nix       Kubernetes + Copilot CLI; other AI CLIs
   lan-cache.nix        query the LAN caches from a machine without NixOS
@@ -134,7 +131,7 @@ Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made 
 Each `user@host` Home Manager configuration is assembled from:
 
 1. `sharedModules` from `flake.nix`: `home/` (all modules, plus the third-party
-   modules they configure: DMS, nix-flatpak).
+   modules they configure: plasma-manager, nix-flatpak).
 2. Registry defaults (`home.username`, `home.homeDirectory`, `nixConfig.desktops`).
 3. The user's profile `users/<user>/default.nix` (required).
 4. The user's host profile `users/<user>/<host>/default.nix` (optional).
@@ -157,7 +154,7 @@ Host profiles receive `{ inputs, hostname }`; take `{ inputs, ... }` or `{ ... }
 Ahmed's profile adds SOPS and AI rules and enables `cli`/`dev`/`ssh` everywhere. Shared
 `home/` modules hold features and setup; personal app picks live in host profiles: the laptop
 profile enables Flatpak and `ai` and lists its apps, the home-server profile adds only
-VS Code (GNOME over RDP).
+VS Code (Plasma over KRdp).
 
 Feature modules (`home/`, `nixos/`) use `config`, `lib`, and `pkgs`, not
 `inputs` or the registry. Use `config.home.homeDirectory` for home paths in Home
@@ -302,12 +299,13 @@ system and standalone Home Manager switches remain separate manual operations.
 
 `checks.x86_64-linux.home-server` (tests/home-server.nix) boots home-server's real modules
 in a QEMU VM next to a client VM. It checks that SSH offers only public-key login (for ahmed and
-root), that Jellyfin answers on port 8096 from the LAN, that nix-daemon starts without the binary
-cache secret, and that GDM shows the login screen. Sops secrets can't be decrypted in the VM,
-so RDP is not covered. The test needs KVM, takes a few minutes and is part of `nix flake check`.
+root), that Jellyfin answers on port 8096 from the LAN, that Harmonia answers on port 5000,
+that nix-daemon starts without the binary cache secret, and that Plasma auto-logs in for KRdp.
+Sops secrets can't be decrypted in the VM, so KRdp itself is not covered. The test needs KVM,
+takes a few minutes and is part of `nix flake check`.
 
 ```bash
-nix build -L .#checks.x86_64-linux.home-server   # result/gdm.png: screenshot of the login screen
+nix build -L .#checks.x86_64-linux.home-server   # result/plasma.png: screenshot of the desktop
 nix run .#checks.x86_64-linux.home-server.driverInteractive   # Python REPL: start_all(), home_server.shell_interact()
 ```
 
