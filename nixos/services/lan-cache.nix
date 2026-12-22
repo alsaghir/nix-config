@@ -1,12 +1,9 @@
-# Bidirectional LAN Nix binary cache via Harmonia (Rust).
+# Bidirectional LAN Nix binary cache via Harmonia (Rust), on every host in lib/lan-cache.nix.
 #
-# Serves this host's /nix/store over HTTP on the LAN and queries listed `peers` at higher
-# priority than cache.nixos.org (40) and the B2 cache (60), saving internet bandwidth for
-# paths already present on another LAN host. Paths already signed by cache.nixos.org or B2
-# verify with their existing signatures (no extra signing key needed).
-#
-# `connect-timeout` stays short so builds fall back to cache.nixos.org quickly when a peer
-# is powered off or the laptop is away from home.
+# Serves this host's /nix/store over HTTP on the LAN and queries the other servers ahead of
+# cache.nixos.org and the B2 cache, saving internet bandwidth for paths already present on
+# another LAN host. Paths already signed by cache.nixos.org or B2 verify with their existing
+# signatures (no extra signing key needed).
 {
   config,
   lib,
@@ -14,50 +11,30 @@
 }:
 let
   cfg = config.nixConfig.services.lan-cache;
+  cache = import ../../lib/lan-cache.nix;
 in
 {
-  options.nixConfig.services.lan-cache = {
-    enable = lib.mkEnableOption "the LAN Nix binary cache (Harmonia)";
-    port = lib.mkOption {
-      type = lib.types.port;
-      default = 5000;
-      description = "TCP port Harmonia listens on and peers connect to.";
+  options.nixConfig.services.lan-cache.enable =
+    lib.mkEnableOption "the LAN Nix binary cache (Harmonia)"
+    // {
+      default = lib.elem config.networking.hostName cache.servers;
+      defaultText = lib.literalExpression "builtins.elem config.networking.hostName (import lib/lan-cache.nix).servers";
     };
-    priority = lib.mkOption {
-      type = lib.types.int;
-      default = 10;
-      description = "Substituter priority (lower wins; cache.nixos.org is 40).";
-    };
-    peers = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      example = [ "home-server.local" ];
-      description = "LAN peer hostnames (e.g. Avahi *.local) to query as binary caches.";
-    };
-    connectTimeout = lib.mkOption {
-      type = lib.types.int;
-      default = 3;
-      description = "Seconds before Nix skips an unreachable peer and falls back upstream.";
-    };
-  };
 
   config = lib.mkIf cfg.enable {
     services.harmonia.cache = {
       enable = true;
       settings = {
-        bind = "[::]:${toString cfg.port}";
-        inherit (cfg) priority;
+        bind = "[::]:${toString cache.port}";
+        inherit (cache) priority;
       };
     };
 
-    networking.firewall.allowedTCPPorts = [ cfg.port ];
+    networking.firewall.allowedTCPPorts = [ cache.port ];
 
     nix.settings = {
-      substituters = map (
-        peer: "http://${peer}:${toString cfg.port}?priority=${toString cfg.priority}"
-      ) cfg.peers;
-      connect-timeout = lib.mkDefault cfg.connectTimeout;
-      fallback = lib.mkDefault true;
+      substituters = map cache.url (lib.remove config.networking.hostName cache.servers);
+      fallback = true;
     };
   };
 }

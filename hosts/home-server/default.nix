@@ -18,10 +18,6 @@
       sopsFile = ./rdp.yaml;
     };
     services = {
-      lan-cache = {
-        enable = true;
-        peers = [ "asus-laptop.local" ];
-      };
       openssh.enable = true;
     };
   };

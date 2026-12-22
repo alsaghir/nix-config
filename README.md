@@ -96,6 +96,7 @@ registry.nix         single source of truth: users, hosts, user↔host assignmen
 lib/default.nix      builders: registry → nixosConfigurations / homeConfigurations
 lib/{desktops,users}.nix   `nixConfig.*` data options the builders fill from the registry
 lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci writes it)
+lib/lan-cache.nix    LAN Harmonia caches: which hosts serve, port, priority (servers and clients read it)
 lib/wrappers.nix     package wrappers (pure functions of pkgs)
 ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check; niri-config.nix `niri validate` of each native niri config
 hosts/<host>/        NixOS entry point: feature flags, hardware, disko, host facts
@@ -103,11 +104,12 @@ nixos/               NixOS modules, all imported by nixos/default.nix
   core/              baseline for every host (always on; boot loader, users, nix, network)
   desktop/           niri.nix (niri + the DMS greeter in dms.nix, on top of common.nix) or gnome.nix (GDM, optional declarative RDP via sops); all add fonts.nix
   hardware/          asus, bluetooth, nvidia-hybrid
-  services/          jellyfin, nix-ld, openssh (key-only), virtualisation
+  services/          jellyfin, lan-cache (Harmonia on every lib/lan-cache.nix server), nix-ld, openssh (key-only), virtualisation
 home/                Home Manager modules, all imported by home/default.nix
   desktop/           niri.nix session, dms.nix shell, gnome.nix GNOME dconf + extensions, common.nix GUI base (browser, terminal, editor, theming)
   cli.nix lazyvim.nix  shell + CLI tools; Neovim with the tools the LazyVim config expects
   dev.nix ai.nix       Kubernetes + Copilot CLI; other AI CLIs
+  lan-cache.nix        query the LAN caches from a machine without NixOS
 users/<user>/        Home Manager profile; users/<user>/<host>/ adds host-specific bits and personal app picks
 overlays/            package fixes: default.nix is global, others are host-scoped via the registry
 pkgs/<name>/package.nix  packages not in nixpkgs yet, written to its conventions (`nix build .#<name>`); loaded by overlays/pkgs.nix like pkgs/by-name

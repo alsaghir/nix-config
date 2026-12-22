@@ -19,10 +19,6 @@
       nvidia-hybrid.enable = true;
     };
     services = {
-      lan-cache = {
-        enable = true;
-        peers = [ "home-server.local" ];
-      };
       nix-ld.enable = true;
       virtualisation.enable = true;
     };

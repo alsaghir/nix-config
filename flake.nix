@@ -47,6 +47,7 @@
       url = "github:DevL0rd/Konveyor";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
+      inputs.plasma-manager.follows = "plasma-manager";
     };
 
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";

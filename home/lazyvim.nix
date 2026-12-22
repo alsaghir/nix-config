@@ -78,5 +78,17 @@ in
     home.packages = [ neovim ];
 
     nixConfig.writableConfigs.user = [ "nvim" ];
+
+    # Treesitter parsers are rebuilt after either, to match the plugin versions.
+    justfile.recipes = ''
+      # Reset plugins to the committed lazy-lock.json.
+      lazyvim-restore:
+          nvim --headless "+Lazy! restore" "+lua require('nvim-treesitter').update():wait(300000)" +qa
+
+      # Bump plugins and lazy-lock.json; commit the lockfile.
+      lazyvim-sync:
+          nvim --headless "+Lazy! sync" "+lua require('nvim-treesitter').update():wait(300000)" +qa
+
+    '';
   };
 }

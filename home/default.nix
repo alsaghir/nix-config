@@ -21,6 +21,7 @@
     ./dev.nix
     ./flatpak.nix
     ./git.nix
+    ./lan-cache.nix
     ./lazyvim.nix
     ./ssh.nix
     ./ssh-keys.nix

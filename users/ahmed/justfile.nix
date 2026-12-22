@@ -36,16 +36,13 @@ in
         nix-store --gc --print-dead | du -ch
 
     # flake.lock is updated by CI (.github/workflows/build.yml), which also fills the binary cache.
-    # Plugins are reset to the committed lazy-lock.json and treesitter parsers are updated to match.
-    update:
+    update: && lazyvim-restore
         cd ${flake} && git pull --ff-only
-        nvim --headless "+Lazy! restore" "+lua require('nvim-treesitter').update():wait(300000)" +qa
 
     # Local lock bump: whatever CI has not built yet is built on this machine. Also bumps the
-    # LazyVim plugins (lazy-lock.json) and rebuilds treesitter parsers; commit both lockfiles.
-    update-local:
+    # LazyVim plugins; commit both lockfiles.
+    update-local: && lazyvim-sync
         cd ${flake} && nix flake update
-        nvim --headless "+Lazy! sync" "+lua require('nvim-treesitter').update():wait(300000)" +qa
 
     # Update and rebuild
     update-rebuild: update rebuild
