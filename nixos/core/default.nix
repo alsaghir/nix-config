@@ -4,6 +4,7 @@
   imports = [
     ./binary-cache.nix
     ./boot.nix
+    ./certs.nix
     ./core.nix
     ./locale.nix
     ./networking.nix

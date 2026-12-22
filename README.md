@@ -97,11 +97,12 @@ lib/default.nix      builders: registry → nixosConfigurations / homeConfigurat
 lib/{desktops,users}.nix   `nixConfig.*` data options the builders fill from the registry
 lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci writes it)
 lib/lan-cache.nix    LAN Harmonia caches: which hosts serve, port, priority (servers and clients read it)
+lib/ca-bundle.nix    CA bundle writer: public roots + extra PEM files (home/certs.nix, nixos/core/certs.nix)
 lib/wrappers.nix     package wrappers (pure functions of pkgs)
 ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check; niri-config.nix `niri validate` of each native niri config
 hosts/<host>/        NixOS entry point: feature flags, hardware, disko, host facts
 nixos/               NixOS modules, all imported by nixos/default.nix
-  core/              baseline for every host (always on; boot loader, users, nix, network)
+  core/              baseline for every host (always on; boot loader, users, nix, network, nix-daemon CAs)
   desktop/           niri.nix (niri + the DMS greeter in dms.nix, on top of common.nix) or gnome.nix (GDM, optional declarative RDP via sops); all add fonts.nix
   hardware/          asus, bluetooth, nvidia-hybrid
   services/          jellyfin, lan-cache (Harmonia on every lib/lan-cache.nix server), nix-ld, openssh (key-only), virtualisation

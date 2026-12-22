@@ -16,11 +16,12 @@ in
 
   nixConfig = {
     ai.enable = true;
-    # Extra TLS root CA (encrypted in ./extra-ca.yaml) for intercepting networks:
-    # populates SSL_CERT_FILE, GIT_SSL_CAINFO, NODE_EXTRA_CA_CERTS, etc. for CLI/Electron apps.
+    # Extra TLS root CA (encrypted in ./extra-ca.yaml) for intercepting networks: CLI and
+    # Electron apps (SSL_CERT_FILE and friends) and Chromium-based browsers (NSS database).
     certs = {
       enable = true;
       runtimeCertificateFiles = [ config.sops.secrets.extra_ca.path ];
+      nssDatabase = true;
     };
     flatpak.enable = true;
     # Personal keys (age key: sops.age.keyFile in ../default.nix).
@@ -51,38 +52,6 @@ in
 
   # Firefox trusts the decrypted extra CA automatically without manual import.
   programs.firefox.policies.Certificates.Install = [ config.sops.secrets.extra_ca.path ];
-
-  # Rebuild ~/.local/state/ca-bundle.pem and sync ~/.pki/nssdb (Edge/Chromium) right after
-  # sops-nix decrypts extra_ca at login or on `nh home switch`.
-  systemd.user.services.ca-bundle-sync = {
-    Unit = {
-      Description = "Rebuild user CA bundle and sync NSS DB with extra CA";
-      After = [ "sops-nix.service" ];
-    };
-    Service = {
-      Type = "oneshot";
-      ExecStart = toString (
-        pkgs.writeShellScript "ca-bundle-sync" ''
-          set -euo pipefail
-          ${lib.getExe config.nixConfig.certs.rebuildPackage}
-          ca=${lib.escapeShellArg config.sops.secrets.extra_ca.path}
-          if [ -s "$ca" ]; then
-            nssdb="$HOME/.pki/nssdb"
-            mkdir -p "$nssdb"
-            if [ ! -f "$nssdb/cert9.db" ]; then
-              ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -N --empty-password
-            fi
-            ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -D -n "extra-ca" 2>/dev/null || true
-            ${pkgs.nssTools}/bin/certutil -d "sql:$nssdb" -A -t "C,," -n "extra-ca" -i "$ca"
-          fi
-        ''
-      );
-    };
-    Install.WantedBy = [
-      "default.target"
-      "sops-nix.service"
-    ];
-  };
 
   services.remmina.enable = true;
   # HM's unit has Requires= but no After=graphical-session.target, so it starts in parallel

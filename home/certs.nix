@@ -17,28 +17,25 @@
 let
   cfg = config.nixConfig.certs;
 
-  # Interpolated, not toString'ed, so the PEM files are copied into the store.
-  baseBundle = pkgs.runCommand "ca-bundle.crt" { } ''
-    cat ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt ${
-      lib.concatMapStringsSep " " (f: "${f}") cfg.extraCertificateFiles
-    } > $out
+  # Chromium-based browsers ignore the PEM bundle and read only this NSS database.
+  nssImport = ''
+    nssdb="$HOME/.pki/nssdb"
+    mkdir -p "$nssdb"
+    if [ ! -f "$nssdb/cert9.db" ]; then
+      certutil -d "sql:$nssdb" -N --empty-password
+    fi
+    for f in ${lib.escapeShellArgs (map (f: "${f}") cfg.extraCertificateFiles)} "''${runtime[@]}"; do
+      nick="nix-config $(basename "$f")"
+      certutil -d "sql:$nssdb" -D -n "$nick" 2>/dev/null || true
+      if [ -s "$f" ]; then certutil -d "sql:$nssdb" -A -t "C,," -n "$nick" -i "$f"; fi
+    done
   '';
 
-  rebuild = pkgs.writeShellApplication {
+  rebuild = import ../lib/ca-bundle.nix { inherit pkgs lib; } {
     name = "ca-bundle-rebuild";
-    runtimeInputs = [ pkgs.coreutils ];
-    text = ''
-      bundle=${lib.escapeShellArg cfg.bundlePath}
-      mkdir -p "$(dirname "$bundle")"
-      tmp="$(mktemp "$bundle.XXXXXX")"
-      cat ${baseBundle} > "$tmp"
-      runtime=(${lib.escapeShellArgs cfg.runtimeCertificateFiles})
-      for f in "''${runtime[@]}"; do
-        if [ -s "$f" ]; then cat "$f" >> "$tmp"; fi
-      done
-      chmod 0644 "$tmp"
-      mv -f "$tmp" "$bundle"
-    '';
+    inherit (cfg) bundlePath extraCertificateFiles runtimeCertificateFiles;
+    postBuild = lib.optionalString cfg.nssDatabase nssImport;
+    runtimeInputs = lib.optional cfg.nssDatabase pkgs.nssTools;
   };
 in
 {
@@ -65,6 +62,8 @@ in
       description = "The derived bundle every TLS variable points at.";
     };
 
+    nssDatabase = lib.mkEnableOption "importing the extra and runtime certificates (one per file) into ~/.pki/nssdb, which Chromium-based browsers read";
+
     rebuildPackage = lib.mkOption {
       type = lib.types.package;
       readOnly = true;
@@ -85,8 +84,16 @@ in
       "NODE_EXTRA_CA_CERTS"
     ] (_: cfg.bundlePath);
 
-    home.activation.caBundle = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run ${lib.getExe rebuild}
-    '';
+    # After sops-nix (when imported): its entry restarts the oneshot that decrypts secrets, so
+    # runtime files that are sops secrets are current before the bundle reads them.
+    home.activation.caBundle =
+      lib.hm.dag.entryAfter
+        [
+          "writeBoundary"
+          "sops-nix"
+        ]
+        ''
+          run ${lib.getExe rebuild}
+        '';
   };
 }
