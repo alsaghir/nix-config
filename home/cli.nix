@@ -213,6 +213,11 @@ in
           PATH="''${PATH%:}"
           export PATH="$__hm_bin''${PATH:+:$PATH}"
           unset __hm_bin
+          # The owner of ~/.bashrc may add PATH entries as a quoted, literal "~/...". bash
+          # expands those at lookup, but zsh and execvp (python, gradle, ...) never do.
+          PATH=":$PATH"
+          PATH="''${PATH//:\~\//:$HOME/}"
+          PATH="''${PATH#:}"
           . "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"
 
           ${bash.bashrcExtra}
