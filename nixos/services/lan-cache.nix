@@ -33,7 +33,11 @@ in
     networking.firewall.allowedTCPPorts = [ cache.port ];
 
     nix.settings = {
-      substituters = map cache.url (lib.remove config.networking.hostName cache.servers);
+      # Single attempt per LAN peer (1 × connect-timeout = 2 s) so an offline host fails fast
+      # without dropping retries for internet caches (cache.nixos.org, B2).
+      substituters = map (h: "${cache.url h}?retry-attempts=1") (
+        lib.remove config.networking.hostName cache.servers
+      );
       fallback = true;
     };
   };

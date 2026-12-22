@@ -20,6 +20,7 @@ in
     nix.settings = {
       extra-substituters = map cache.url cache.servers;
       connect-timeout = cache.connectTimeout;
+      download-attempts = cache.downloadAttempts;
       fallback = true;
     };
   };

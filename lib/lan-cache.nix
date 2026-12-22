@@ -12,9 +12,12 @@ rec {
   # nix-cache-info, so URLs carry no ?priority= and match their trusted-substituters entry.
   priority = 10;
 
-  # Seconds before a client without NixOS skips an unreachable server (off, or the client away
-  # from home); NixOS hosts use nixos/core/core.nix's connect-timeout for every substituter.
-  connectTimeout = 5;
+  # Seconds before a client without NixOS skips an unreachable server (off, or away from home);
+  # NixOS hosts set the same value globally in nixos/core/core.nix.
+  connectTimeout = 2;
+
+  # Attempts for non-NixOS clients (Nix's default is 5; NixOS hosts use per-URI ?retry-attempts=1).
+  downloadAttempts = 2;
 
   # Avahi mDNS name (nixos/core/networking.nix).
   url = host: "http://${host}.local:${toString port}";
