@@ -42,14 +42,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Scrolling column tiling KWin plugin + widgets (enabled on asus-laptop).
-    konveyor = {
-      url = "github:DevL0rd/Konveyor";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-      inputs.plasma-manager.follows = "plasma-manager";
-    };
-
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
 
     # Weekly prebuilt nix-index database (command-not-found lookups without a local index run).
@@ -105,7 +97,6 @@
         sharedModules = [
           inputs.disko.nixosModules.disko
           inputs.kiri.nixosModules.default
-          inputs.konveyor.nixosModules.default
           inputs.laminix.nixosModules.default
           inputs.sops-nix.nixosModules.sops
           ./nixos
@@ -162,7 +153,6 @@
             inherit (inputs)
               home-manager
               kiri
-              konveyor
               laminix
               sops-nix
               ;

@@ -80,32 +80,6 @@
         "type": "github"
       }
     },
-    "konveyor": {
-      "inputs": {
-        "home-manager": [
-          "home-manager"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "plasma-manager": [
-          "plasma-manager"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797339793,
-        "narHash": "sha256-y+Yb9OqGCSCIxwsNF1J9M/KCjdpOr+yXUXwymDlh2aA=",
-        "owner": "DevL0rd",
-        "repo": "Konveyor",
-        "rev": "47047d3f17fe9c60ffbe9f8520eaad61b9e4b5f8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "DevL0rd",
-        "repo": "Konveyor",
-        "type": "github"
-      }
-    },
     "laminix": {
       "inputs": {
         "nixpkgs": [
@@ -207,7 +181,6 @@
         "disko": "disko",
         "home-manager": "home-manager",
         "kiri": "kiri",
-        "konveyor": "konveyor",
         "laminix": "laminix",
         "nix-flatpak": "nix-flatpak",
         "nix-index-database": "nix-index-database",

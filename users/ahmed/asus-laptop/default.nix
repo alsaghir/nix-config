@@ -131,10 +131,6 @@ in
     # through home-manager's symlink into the read-only store and fails.
     misterdownloadmanager
 
-    # KWin auto-tiling scripts (off until enabled in System Settings → KWin Scripts / Desktop Effects)
-    hyprkwin
-    tessellate
-
     # GPU / input diagnostics
     mesa-demos
     vulkan-tools

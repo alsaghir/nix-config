@@ -36,7 +36,6 @@
 
     home.packages = with pkgs; [
       klassy
-      kdePackages.krohnkite # installed only; toggle on/off in System Settings → KWin Scripts
       kdePackages.kcolorchooser
       kdePackages.filelight
       kdePackages.kcharselect
