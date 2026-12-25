@@ -3,7 +3,9 @@
 return {
   {
     "mfussenegger/nvim-jdtls",
-    optional = true,
+    -- Declared on every machine: lazy.nvim keeps the lazy-lock.json entry of a plugin disabled by
+    -- `cond`, but drops that of an undeclared one, so machines without Java would unpin it.
+    cond = vim.fn.executable("jdtls") == 1,
     opts = function(_, opts)
       opts.jdtls = function(config)
         config.cmd = config.cmd or {}
