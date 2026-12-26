@@ -111,7 +111,16 @@ in
     })
     ente-auth
     biglybt
-    mission-center
+    # Workaround for NixOS/nixpkgs@4f79413b2a (on master, not yet in nixos-unstable):
+    # Cargo 1.100 moved build-script output to debug/build/magpie-platform-linux/native.
+    # Drop once nixos-unstable includes 4f79413b2a.
+    (mission-center.overrideAttrs (old: {
+      postPatch =
+        builtins.replaceStrings
+          [ "debug/build/native/nvtop-src" ]
+          [ "debug/build/magpie-platform-linux/native/nvtop-src" ]
+          old.postPatch;
+    }))
     microsoft-edge
     smplayer
     vlc
@@ -124,7 +133,9 @@ in
     _7zz-rar
     unrar
     jetbrains-toolbox
-    proton-vpn
+    # Workaround for NixOS/nixpkgs#607213: nixpkgs sets pname = "proton-vpn" while upstream
+    # setup.py uses "proton-vpn-gtk-app", failing pythonMetadataCheckPhase. Drop once merged.
+    (proton-vpn.overrideAttrs { dontCheckPythonMetadata = true; })
     github-copilot-app
     # Registers its own browser host (~/.mozilla, Edge, ...) at every start, with its current
     # store path. Don't also list it in programs.firefox.nativeMessagingHosts: the app writes

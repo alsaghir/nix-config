@@ -2,14 +2,21 @@
 # pkgs/by-name/mi/misterdownloadmanager/package.nix; overlays/pkgs.nix loads it until then.
 {
   lib,
+  stdenv,
   rustPlatform,
   fetchFromGitHub,
   copyDesktopItems,
+  makeBinaryWrapper,
   makeDesktopItem,
+  cmake,
+  gitMinimal,
+  perl,
   pkg-config,
   aws-lc,
+  cacert,
   dejavu_fonts,
   fontconfig,
+  glib,
   gtk3,
   makeFontsConf,
   nix-update-script,
@@ -23,7 +30,7 @@
   vulkan-loader,
   versionCheckHook,
   wayland,
-  writeCBin,
+  xdg-utils,
 }:
 let
   # Upstream's Linux release builds these crates (tools/installer/build-linux.sh), not the
@@ -38,15 +45,10 @@ let
     "-p"
     p
   ]) cargoPackages;
-  standaloneSleep = writeCBin "sleep" ''
-    #include <stdlib.h>
-    #include <unistd.h>
-    int main(int argc, char **argv) { return argc > 1 ? sleep(atoi(argv[1])) : 1; }
-  '';
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "misterdownloadmanager";
-  version = "0.5.2";
+  version = "0.6.1";
 
   src = fetchFromGitHub {
     # Version in the name changes the store path on every bump, so a stale hash fails instead of reusing the old source
@@ -54,10 +56,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "anefzaoui";
     repo = "misterdownloadmanager";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-WRBG1npj6+//0YjWooMmw03ngVRkDx1WyhvwOL2+7sc=";
+    hash = "sha256-Gkg4uNnQ7q0V7jtV/kG6fTowvBcS9koZmLYXpM/1bWM=";
   };
 
-  cargoHash = "sha256-+l1+VATWsXyAD/JRq8tIfED7lIRsfJK95bWhVR6NSGE=";
+  cargoHash = "sha256-uCIObl5ltonpX69V8GBNVTvsjrUmgE9zC60ThvEz3gw=";
 
   cargoBuildFlags = cargoPackageFlags;
   cargoTestFlags = cargoPackageFlags;
@@ -73,19 +75,25 @@ rustPlatform.buildRustPackage (finalAttrs: {
     substituteInPlace crates/tools/src/update.rs \
       --replace-fail '|| exe.parent() == Some(Path::new("/usr/bin"))' \
                      '|| exe.parent() == Some(Path::new("/usr/bin")) || exe.starts_with("${builtins.storeDir}")'
-    # Test-only: the sandbox has no /bin, and coreutils' sleep is a link to its multi-call
-    # binary, which refuses to run under the copy's name; the test needs a standalone program.
+    # Test-only: the Nix sandbox's /bin/sh is busybox (multi-call), which refuses to run
+    # when copied under the helper's name; bash (stdenv.shell) runs under any argv[0].
     substituteInPlace crates/app/src/unix.rs \
-      --replace-fail '"/bin/sleep"' '"${lib.getExe standaloneSleep}"'
+      --replace-fail 'std::fs::read("/bin/sh")' 'std::fs::read("${stdenv.shell}")'
   '';
 
   strictDeps = true;
 
   nativeBuildInputs = [
     copyDesktopItems
+    makeBinaryWrapper
     pkg-config
-    # aws-lc-sys generates its bindings to the system AWS-LC.
+    # aws-lc-sys and btls-sys generate bindings via libclang.
     rustPlatform.bindgenHook
+    # btls-sys (added in 0.6.x via wreq) builds its bundled BoringSSL with CMake/Perl
+    # and runs `git init` on the checkout.
+    cmake
+    gitMinimal
+    perl
   ];
 
   buildInputs = [
@@ -97,9 +105,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
   # The glyph test checks the UI marks against the fonts fontconfig finds; DejaVu Sans has
   # them all. Languages whose script font is absent are skipped by the test itself.
+  # The build sandbox has no system CA store (reqwest tests load SSL_CERT_FILE), and sets
+  # TMP/TEMP/TMPDIR=/build, which makes nmhost treat the build tree under /build as a
+  # temporary folder and refuse to register; point temp vars at a sibling directory instead.
   preCheck = ''
     export FONTCONFIG_FILE=${makeFontsConf { fontDirectories = [ dejavu_fonts ]; }}
-    export XDG_CACHE_HOME=$TMPDIR
+    export SSL_CERT_FILE=${cacert}/etc/ssl/certs/ca-bundle.crt
+    tmp=$(mktemp -d)
+    export TMPDIR="$tmp" TMP="$tmp" TEMP="$tmp" XDG_CACHE_HOME="$tmp"
   '';
 
   desktopItems = [
@@ -109,6 +122,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
       comment = finalAttrs.meta.description;
       exec = "misterdownloadmanager %U";
       icon = "misterdownloadmanager";
+      startupWMClass = "misterdownloadmanager";
       categories = [
         "Network"
         "FileTransfer"
@@ -117,6 +131,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
         "x-scheme-handler/magnet"
         "application/x-bittorrent"
       ];
+      keywords = [
+        "mdm"
+        "download manager"
+      ];
     })
   ];
 
@@ -124,8 +142,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # /usr/bin/misterdownloadmanager-nmhost; point them at this package. Firefox (and
   # programs.firefox.nativeMessagingHosts) reads lib/mozilla/native-messaging-hosts.
   postInstall = ''
-    install -Dm644 "art/Mister Download Manager.png" \
-      "$out/share/pixmaps/misterdownloadmanager.png"
+    for size in 16 24 32 48 64 128 256; do
+      install -Dm644 "crates/app/assets/icons/app/mdm-$size.png" \
+        "$out/share/icons/hicolor/''${size}x''${size}/apps/misterdownloadmanager.png"
+    done
+    # Monochrome tray icon (unix.rs TRAY_SYMBOLIC), drawn in the panel's colour on KDE/GNOME.
+    install -Dm644 "crates/app/assets/icons/app/mdm-symbolic.svg" \
+      "$out/share/icons/hicolor/scalable/apps/misterdownloadmanager-symbolic.svg"
 
     hosts=$(mktemp -d)
     "$out/bin/misterdownloadmanager-nmhost" --package-manifests "$hosts"
@@ -137,6 +160,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   # winit, glow/wgpu and the tray load these with dlopen, so the linker never records them.
+  # Wrap PATH (not LD_LIBRARY_PATH) for desktop helpers invoked by crates/app/src/unix.rs
+  # (gdbus, gsettings, gio, xdg-settings, xdg-mime).
   postFixup = ''
     patchelf --add-rpath ${
       lib.makeLibraryPath [
@@ -151,6 +176,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
         wayland
       ]
     } "$out/bin/misterdownloadmanager"
+    wrapProgram "$out/bin/misterdownloadmanager" \
+      --suffix PATH : ${
+        lib.makeBinPath [
+          glib
+          xdg-utils
+        ]
+      }
   '';
 
   nativeInstallCheckInputs = [ versionCheckHook ];
