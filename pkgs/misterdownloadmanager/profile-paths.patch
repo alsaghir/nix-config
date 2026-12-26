@@ -1,0 +1,43 @@
+--- a/crates/app/src/unix.rs
++++ b/crates/app/src/unix.rs
+@@ -237,6 +237,7 @@
+ pub fn program() -> Option<PathBuf> {
+     std::env::var_os("APPIMAGE")
+         .map(PathBuf::from)
++        .or_else(|| mdm_ipc::profile_program("misterdownloadmanager"))
+         .or_else(|| std::env::current_exe().ok().map(present))
+ }
+ 
+--- a/crates/ipc/src/lib.rs
++++ b/crates/ipc/src/lib.rs
+@@ -683,6 +683,16 @@
+     }
+ }
+ 
++/// Nix: the program `name` as a profile on `PATH` links it (`~/.nix-profile/bin/<name>`). That
++/// path outlives upgrades and garbage collection; the store path `current_exe` gives does not.
++pub fn profile_program(name: &str) -> Option<PathBuf> {
++    let store = std::path::Path::new("@storeDir@");
++    std::env::split_paths(&std::env::var_os("PATH")?)
++        .filter(|dir| dir.is_absolute() && !dir.starts_with(store))
++        .map(|dir| dir.join(name))
++        .find(|p| std::fs::canonicalize(p).is_ok_and(|real| real.starts_with(store)))
++}
++
+ /// The `data` folder next to the program, when it is there (written or not).
+ fn portable_folder() -> Option<PathBuf> {
+     let dir = std::env::current_exe().ok()?.parent()?.join("data");
+--- a/crates/nmhost/src/main.rs
++++ b/crates/nmhost/src/main.rs
+@@ -1874,7 +1874,10 @@
+     portable_refused()?;
+     mount_refused()?;
+     temporary_refused()?;
+-    let program = this_program()?;
++    let program = match mdm_ipc::profile_program("misterdownloadmanager-nmhost") {
++        Some(program) => program,
++        None => this_program()?,
++    };
+     let (chromium, firefox) = (chromium_manifest(&program), firefox_manifest(&program));
+     let dirs = host_dirs(all_users, Some(&program));
+     // At a start, a manifest that works naming another copy stays.

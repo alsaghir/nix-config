@@ -64,7 +64,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   cargoBuildFlags = cargoPackageFlags;
   cargoTestFlags = cargoPackageFlags;
 
+  patches = [
+    # Browser manifests and the login autostart entry record the program's own path. Record the
+    # profile's link instead: a store path keeps an old version in use after an upgrade, then
+    # breaks once it is garbage-collected.
+    ./profile-paths.patch
+  ];
+
   postPatch = ''
+    substituteInPlace crates/ipc/src/lib.rs --replace-fail '@storeDir@' '${builtins.storeDir}'
     # Font lookup runs fc-match from PATH, which NixOS doesn't guarantee; without it the app
     # loses its symbol and non-Latin fonts.
     substituteInPlace crates/app/src/theme.rs \
@@ -152,8 +160,10 @@ rustPlatform.buildRustPackage (finalAttrs: {
 
     hosts=$(mktemp -d)
     "$out/bin/misterdownloadmanager-nmhost" --package-manifests "$hosts"
-    find "$hosts" -name '*.json' -exec substituteInPlace {} \
-      --replace-fail /usr/bin/misterdownloadmanager-nmhost "$out/bin/misterdownloadmanager-nmhost" \;
+    # Not `find -exec`: substituteInPlace is a shell function, and find ignores that it can't run it.
+    readarray -d "" manifests < <(find "$hosts" -name '*.json' -print0)
+    substituteInPlace "''${manifests[@]}" \
+      --replace-fail /usr/bin/misterdownloadmanager-nmhost "$out/bin/misterdownloadmanager-nmhost"
     mkdir -p "$out/lib"
     cp -r "$hosts/usr/lib/mozilla" "$out/lib/"
     if [ -d "$hosts/etc" ]; then cp -r "$hosts/etc" "$out/"; fi
@@ -189,6 +199,21 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # mainProgram is the GUI; the CLI prints the same version without a display.
   versionCheckProgram = "${placeholder "out"}/bin/misterdownloadmanager-cli";
   doInstallCheck = true;
+  postInstallCheck = ''
+    if grep -rF /usr/bin "$out/lib/mozilla" "$out/etc"; then
+      echo "browser manifests still name /usr/bin" >&2
+      exit 1
+    fi
+
+    # Registering from a profile must record the profile's link, not the store path.
+    user=$(mktemp -d)
+    mkdir -p "$user/home/.mozilla/firefox" "$user/profile"
+    ln -s "$out" "$user/profile/current"
+    HOME="$user/home" XDG_CONFIG_HOME="$user/home/.config" PATH="$user/profile/current/bin:$PATH" \
+      "$out/bin/misterdownloadmanager-nmhost" --register
+    grep -F "\"$user/profile/current/bin/misterdownloadmanager-nmhost\"" \
+      "$user/home/.mozilla/native-messaging-hosts/com.misterdownloadmanager.host.json"
+  '';
 
   passthru.updateScript = nix-update-script { };
 

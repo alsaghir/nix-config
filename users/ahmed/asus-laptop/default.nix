@@ -94,6 +94,9 @@ in
     # Written at runtime by their tools into ~/.local/share/applications
     "x-scheme-handler/jetbrains" = "jetbrainsd.desktop";
     "x-scheme-handler/claude-cli" = "claude-code-url-handler.desktop";
+    # misterdownloadmanager claims these too
+    "x-scheme-handler/magnet" = "biglybt.desktop";
+    "application/x-bittorrent" = "biglybt.desktop";
   }
   // lib.genAttrs [
     "image/png"
@@ -137,9 +140,10 @@ in
     # setup.py uses "proton-vpn-gtk-app", failing pythonMetadataCheckPhase. Drop once merged.
     (proton-vpn.overrideAttrs { dontCheckPythonMetadata = true; })
     github-copilot-app
-    # Registers its own browser host (~/.mozilla, Edge, ...) at every start, with its current
-    # store path. Don't also list it in programs.firefox.nativeMessagingHosts: the app writes
-    # through home-manager's symlink into the read-only store and fails.
+    # Registers its own browser host (~/.mozilla, Edge, ...) at start, through this profile's
+    # bin/ (pkgs/misterdownloadmanager/profile-paths.patch). Don't also list it in
+    # programs.firefox.nativeMessagingHosts: the app writes through home-manager's symlink into
+    # the read-only store and fails.
     misterdownloadmanager
 
     # GPU / input diagnostics
