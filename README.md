@@ -123,7 +123,8 @@ read it; they translate it into standard NixOS/Home Manager options and
 
 Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made of:
 
-1. `sharedModules` from `flake.nix`: disko, `nixos/` (all modules), flake-input pinning.
+1. `sharedModules` from `flake.nix`: disko, kiri, laminix, sops-nix, `nixos/` (all modules),
+   flake-input pinning.
 2. Registry data: `networking.hostName`, `nixConfig.users`,
    `nixConfig.primaryUser` (accounts are created by `nixos/core/users.nix`).
 3. `hosts/<host>/default.nix`, which enables features and holds machine facts.
@@ -154,7 +155,7 @@ Host profiles receive `{ inputs, hostname }`; take `{ inputs, ... }` or `{ ... }
 Ahmed's profile adds SOPS and AI rules and enables `cli`/`dev`/`ssh` everywhere. Shared
 `home/` modules hold features and setup; personal app picks live in host profiles: the laptop
 profile enables Flatpak and `ai` and lists its apps, the home-server profile adds only
-VS Code (Plasma over KRdp).
+its SSH keys and always-on Plasma settings (no lock, sleep or indexing).
 
 Feature modules (`home/`, `nixos/`) use `config`, `lib`, and `pkgs`, not
 `inputs` or the registry. Use `config.home.homeDirectory` for home paths in Home
