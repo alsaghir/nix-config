@@ -69,30 +69,7 @@ in
       );
     };
 
-    # =========================
-    # Power management (TLP)
-    # =========================
+    # asusd sets the platform profile (set-asus-profile); power-profiles-daemon would set it too.
     services.power-profiles-daemon.enable = false;
-    services.tlp = {
-      enable = false;
-      settings = {
-        CPU_SCALING_GOVERNOR_ON_AC = "schedutil";
-        CPU_SCALING_GOVERNOR_ON_BAT = "powersave";
-        CPU_ENERGY_PERF_POLICY_ON_AC = "performance";
-        CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
-        PCIE_ASPM_ON_AC = "default";
-        PCIE_ASPM_ON_BAT = "powersupersave";
-        RUNTIME_PM_ON_AC = "on";
-        RUNTIME_PM_ON_BAT = "auto";
-        USB_AUTOSUSPEND = 1;
-        USB_DENYLIST = "8087:*";
-        SATA_LINKPWR_ON_AC = "med_power_with_dipm";
-        SATA_LINKPWR_ON_BAT = "min_power";
-        SOUND_POWER_SAVE_ON_AC = 0;
-        SOUND_POWER_SAVE_ON_BAT = 1;
-        WIFI_PWR_ON_AC = "off";
-        WIFI_PWR_ON_BAT = "on";
-      };
-    };
   };
 }

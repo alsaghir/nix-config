@@ -1,4 +1,5 @@
-# Baseline of every NixOS host: boot, Nix daemon settings and caches, GC, shell, git.
+# Baseline of every NixOS host: boot, Nix daemon settings and caches, shell, git.
+# Garbage collection is nh's (programs.nh.clean in home/cli.nix).
 { pkgs, ... }:
 {
   boot.tmp.cleanOnBoot = true;
@@ -33,13 +34,6 @@
     cores = 0;
   };
 
-  # Reclaim disk space periodically on every machine
-  nix.gc = {
-    automatic = false; # Enable automatic GC / disable if nh used
-    dates = "weekly"; # Run once per week
-    options = "--delete-older-than 14d"; # Keep 14 days of generations
-    persistent = true; # If the scheduled time is missed (e.g., machine is off), it runs on boot.
-  };
   nix.optimise = {
     # Enables the systemd timer for full store optimization.
     automatic = true;
