@@ -43,6 +43,12 @@ jobs:
           fetch-depth: 0 # full history, so self.rev (system.configurationRevision) matches a local clone
 
       - uses: cachix/install-nix-action@v31
+        with:
+          # One build at a time: each already uses every core, and several large Rust builds
+          # at once can exhaust the runner's memory. `fallback`: build what B2 fails to serve.
+          extra_nix_config: |
+            max-jobs = 1
+            fallback = true
 
       # Private git+https input (ai-rules): Nix fetches it with the git CLI, which reads a
       # read-only fine-grained token (`ai_rules_token`, Contents: read on ai-rules) from
@@ -56,6 +62,26 @@ jobs:
           echo "::add-mask::$token"
           ( umask 077; printf 'https://x-access-token:%s@github.com\n' "$token" > ~/.git-credentials )
           git config --global credential.https://github.com.helper store
+
+      # Reuse what earlier runs uploaded. The bucket is private and the daemon does the
+      # downloading, so it gets the key, as on the hosts (nixos/core/binary-cache.nix).
+      - name: Read from the binary cache
+        run: |
+          rev=$(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.rev' flake.lock)
+          secrets=$(nix shell "github:NixOS/nixpkgs/$rev#sops" -c \
+            sops decrypt --output-type json .github/secrets.yaml)
+          url=$(nix eval --raw --file lib/binary-cache.nix url)
+          public_key=$(nix eval --raw --file lib/binary-cache.nix publicKey)
+          sudo install -m 600 /dev/null /etc/nix/b2.env
+          jq -r '"AWS_ACCESS_KEY_ID=\(.b2_key_id)\nAWS_SECRET_ACCESS_KEY=\(.b2_application_key)"' \
+            <<<"$secrets" | sudo tee /etc/nix/b2.env >/dev/null
+          printf 'extra-substituters = %s\nextra-trusted-public-keys = %s\n' \
+            "$url&priority=60" "$public_key" | sudo tee -a /etc/nix/nix.conf >/dev/null
+          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
+          printf '[Service]\nEnvironmentFile=/etc/nix/b2.env\n' |
+            sudo tee /etc/systemd/system/nix-daemon.service.d/b2.conf >/dev/null
+          sudo systemctl daemon-reload
+          sudo systemctl restart nix-daemon.service
 
       - name: Run ci
         run: |
