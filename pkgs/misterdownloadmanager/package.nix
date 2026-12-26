@@ -108,11 +108,14 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # The build sandbox has no system CA store (reqwest tests load SSL_CERT_FILE), and sets
   # TMP/TEMP/TMPDIR=/build, which makes nmhost treat the build tree under /build as a
   # temporary folder and refuse to register; point temp vars at a sibling directory instead.
+  # Upstream's release profile uses fat LTO; linking every test program that way needs a lot of
+  # memory and time. The installed programs are already built and keep it.
   preCheck = ''
     export FONTCONFIG_FILE=${makeFontsConf { fontDirectories = [ dejavu_fonts ]; }}
     export SSL_CERT_FILE=${cacert}/etc/ssl/certs/ca-bundle.crt
     tmp=$(mktemp -d)
     export TMPDIR="$tmp" TMP="$tmp" TEMP="$tmp" XDG_CACHE_HOME="$tmp"
+    export CARGO_PROFILE_RELEASE_LTO=off
   '';
 
   desktopItems = [
