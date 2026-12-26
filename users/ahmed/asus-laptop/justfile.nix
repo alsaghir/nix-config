@@ -9,15 +9,15 @@
         __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia glxinfo -B | egrep 'OpenGL (vendor|renderer)'
 
     profile:
-        asusctl profile --profile-get
+        asusctl profile get
 
     profile-balanced:
-        asusctl profile --profile-set Balanced
+        asusctl profile set Balanced
 
     profile-performance:
-        asusctl profile --profile-set Performance
+        asusctl profile set Performance
 
     profile-quiet:
-        asusctl profile --profile-set Quiet
+        asusctl profile set Quiet
   '';
 }
