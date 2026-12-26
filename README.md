@@ -1,12 +1,7 @@
 # NixOS with Flake
 
-This repository provides a NixOS configuration using flakes. It’s structured to support multiple hosts and composable modules without requiring you to edit many files per change.
-
-## Requirements
-
-- NixOS with flakes enabled
-- Git
-- Hardware configuration for each host
+NixOS and Home Manager configuration for several hosts and users. Needs Nix with flakes, and
+Git (flakes only see tracked files).
 
 ## Update inputs
 
@@ -44,7 +39,6 @@ Secrets, all in sops:
   `git+https` inputs, and the commit identity).
 - `nixos/core/binary-cache.yaml` (every host): `b2_key_id`/`b2_application_key`
   (read-only key), passed to the nix-daemon.
-
 - `ci/public-terms.yaml` (laptop, the non-NixOS machine, CI): `terms`, one per line, that
   this public repository must never contain. `nix run .#public-terms` checks the working
   tree (`ci` runs it first); `.githooks/pre-push` checks what is pushed, commit messages
@@ -87,44 +81,32 @@ A setting that is one upstream option
 
 ## Layout
 
+Details are in each file's header comment or `enable` description.
+
 ```text
-flake.nix            inputs + outputs; the only place flake inputs are bound (sharedModules, overlays)
-registry.nix         single source of truth: users, hosts, user↔host assignment, per-host data
-lib/default.nix      builders: registry → nixosConfigurations / homeConfigurations
-lib/{desktops,users}.nix   `nixConfig.*` data options the builders fill from the registry
-lib/binary-cache.nix bucket + public key of the binary cache (hosts read it, ci writes it)
-lib/lan-cache.nix    LAN Harmonia caches: which hosts serve, port, priority (servers and clients read it)
-lib/ca-bundle.nix    CA bundle writer: public roots + extra PEM files (home/certs.nix, nixos/core/certs.nix)
-lib/wrappers.nix     package wrappers (pure functions of pkgs)
-ci/                  `nix run .#ci`: the CI pipeline (GitHub Actions runs it; so can any host); lint.nix the statix + deadnix check
+flake.nix            inputs + outputs; the only place flake inputs are bound
+registry.nix         users, hosts, user↔host assignment, per-host data
+lib/                 builders (registry → configurations), shared data and functions
+ci/                  `nix run .#ci`, the public-terms and lint checks
 hosts/<host>/        NixOS entry point: feature flags, hardware, disko, host facts
 nixos/               NixOS modules, all imported by nixos/default.nix
-  core/              baseline for every host (always on; boot loader, users, nix, network, nix-daemon CAs)
-  desktop/           plasma.nix (KDE Plasma 6, plasma-login-manager, optional headless KRdp via sops, on top of common.nix); adds fonts.nix
-  hardware/          asus, bluetooth, nvidia-hybrid
-  services/          jellyfin, lan-cache (Harmonia on every lib/lan-cache.nix server), nix-ld, openssh (key-only), virtualisation
+  core/              baseline of every host, always on
+  desktop/ hardware/ services/
 home/                Home Manager modules, all imported by home/default.nix
-  desktop/           plasma.nix (plasma-manager defaults, KWin, shortcuts, Baloo), common.nix GUI base (browser, terminal, editor, theming)
-  cli.nix lazyvim.nix  shell + CLI tools; Neovim with the tools the LazyVim config expects
-  dev.nix ai.nix       Kubernetes + Copilot CLI; other AI CLIs
-  lan-cache.nix        query the LAN caches from a machine without NixOS
-users/<user>/        Home Manager profile; users/<user>/<host>/ adds host-specific bits and personal app picks
+users/<user>/        Home Manager profile; users/<user>/<host>/ adds host-specific bits and app picks
 overlays/            package fixes: default.nix is global, others are host-scoped via the registry
-pkgs/<name>/package.nix  packages not in nixpkgs yet, written to its conventions (`nix build .#<name>`); loaded by overlays/pkgs.nix like pkgs/by-name
+pkgs/<name>/         packages not in nixpkgs yet, written to its conventions (`nix build .#<name>`)
 tests/               composition.nix (registry machinery, fixtures/), home-server.nix (VM test)
 ```
 
 ## Module composition
 
-`registry.nix` is the single source of truth for user identity, host platforms,
-primary users, and user-to-host assignments. Only the builders in `lib/default.nix`
-read it; they translate it into standard NixOS/Home Manager options and
-`nixConfig.*` options, so modules never import the registry or `lib/` builders.
+Only the builders in `lib/default.nix` read `registry.nix`; modules get its data as standard
+options and `nixConfig.*`, and never import the registry or `lib/` builders.
 
 Every registry host with `hosts/<host>/default.nix` becomes a NixOS system made of:
 
-1. `sharedModules` from `flake.nix`: disko, kiri, laminix, sops-nix, `nixos/` (all modules),
-   flake-input pinning.
+1. `sharedModules` from `flake.nix`: `nixos/` (all modules) and the third-party modules they use.
 2. Registry data: `networking.hostName`, `nixConfig.users`,
    `nixConfig.primaryUser` (accounts are created by `nixos/core/users.nix`).
 3. `hosts/<host>/default.nix`, which enables features and holds machine facts.
@@ -152,10 +134,7 @@ Flake inputs reach only `flake.nix`, the two aggregators it binds (`home/default
 ```
 
 Host profiles receive `{ inputs, hostname }`; take `{ inputs, ... }` or `{ ... }`.
-Ahmed's profile adds SOPS and AI rules and enables `cli`/`dev`/`ssh` everywhere. Shared
-`home/` modules hold features and setup; personal app picks live in host profiles: the laptop
-profile enables Flatpak and `ai` and lists its apps, the home-server profile adds only
-its SSH keys and always-on Plasma settings (no lock, sleep or indexing).
+Shared `home/` modules hold features and setup; personal app picks live in host profiles.
 
 Feature modules (`home/`, `nixos/`) use `config`, `lib`, and `pkgs`, not
 `inputs` or the registry. Use `config.home.homeDirectory` for home paths in Home
@@ -284,34 +263,17 @@ nix build --dry-run .#nixosConfigurations.asus-laptop.config.system.build.toplev
 nix build --dry-run '.#homeConfigurations."ahmed@asus-laptop".activationPackage'
 ```
 
-The composition check covers registry defaults, profile and host-profile loading,
-missing-profile failure, override priorities, desktop validation,
-NixOS systems only for hosts with a host directory, account creation from the registry,
-every `nixos/` module importing cleanly and staying off unless enabled, module parameters,
-multiple users/hosts without Ahmed's external
-integrations, distinct lexical bindings of the same module, and flake-input pinning (Nix registry
-binding, global registry off) on Linux. Fixtures live in `tests/fixtures/{users,hosts}`. Checks are exposed
-for every supported system; choose the native system when running them.
-
-These commands do not activate either configuration. Review before switching;
-system and standalone Home Manager switches remain separate manual operations.
+The composition check (tests/composition.nix) builds the registry machinery against
+`tests/fixtures/{users,hosts}`. None of these commands activates anything: review, then switch
+the system and Home Manager separately.
 
 ### VM test
 
-`checks.x86_64-linux.home-server` (tests/home-server.nix) boots home-server's real modules
-in a QEMU VM next to a client VM. It checks that SSH offers only public-key login (for ahmed and
-root), that Jellyfin answers on port 8096 from the LAN, that Harmonia answers on port 5000,
-that nix-daemon starts without the binary cache secret, and that Plasma auto-logs in for KRdp.
-Sops secrets can't be decrypted in the VM, so KRdp itself is not covered. The test needs KVM,
-takes a few minutes and is part of `nix flake check`.
+`checks.x86_64-linux.home-server` (tests/home-server.nix) boots home-server's real modules next
+to a client VM and checks its services from the LAN. Sops secrets can't be decrypted there, so
+KRdp is not covered. It needs KVM, takes a few minutes and is part of `nix flake check`.
 
 ```bash
 nix build -L .#checks.x86_64-linux.home-server   # result/plasma.png: screenshot of the desktop
 nix run .#checks.x86_64-linux.home-server.driverInteractive   # Python REPL: start_all(), home_server.shell_interact()
 ```
-
-## Notes
-
-- DO NOT APPLY IMMEDIATELY. Configure and review before applying changes, especially hardware configurations.
-- This repo is organized so you can add hosts and swap modules without rewriting the whole system.
-- Exact module names and files may change; the steps above remain the same: create a host, import modules, rebuild.
