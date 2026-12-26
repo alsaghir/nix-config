@@ -140,10 +140,9 @@ in
     # setup.py uses "proton-vpn-gtk-app", failing pythonMetadataCheckPhase. Drop once merged.
     (proton-vpn.overrideAttrs { dontCheckPythonMetadata = true; })
     github-copilot-app
-    # Registers its own browser host (~/.mozilla, Edge, ...) at start, through this profile's
-    # bin/ (pkgs/misterdownloadmanager/profile-paths.patch). Don't also list it in
-    # programs.firefox.nativeMessagingHosts: the app writes through home-manager's symlink into
-    # the read-only store and fails.
+    # Registers its own browser host (~/.mozilla, Edge, ...) at start, replacing only entries whose
+    # store path is gone. Don't also list it in programs.firefox.nativeMessagingHosts: the app writes
+    # through home-manager's symlink into the read-only store and fails.
     misterdownloadmanager
 
     # GPU / input diagnostics
