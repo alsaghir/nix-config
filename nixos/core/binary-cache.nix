@@ -8,8 +8,7 @@ let
 in
 {
   nix.settings = {
-    # Priority 60 (cache.nixos.org is 40): only paths missing upstream are looked up here,
-    # which keeps B2 transactions within the free daily allowance.
+    # Priority 60 (cache.nixos.org is 40): only paths missing upstream are looked up here.
     substituters = [ "${cache.url}&priority=60" ];
     trusted-public-keys = [ cache.publicKey ];
   };

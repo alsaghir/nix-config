@@ -26,7 +26,10 @@ nix run .#ci -- --push           # ... and upload to the cache
 nix run .#ci -- --update-lock    # the weekly job: update lock, build, upload, commit + push
 ```
 
-The cache holds only closure paths that are not on cache.nixos.org and are not sources.
+The cache holds only closure paths that are not on cache.nixos.org, are not sources and are
+not repackaged vendor binaries (`vendorPackages` in `ci/default.nix`); hosts build those from
+the vendor's download. After each run on `main`, CI deletes builds older than 14 days that
+`main` no longer uses.
 Secrets, all in sops:
 
 - `.github/secrets.yaml` (CI, and `nix run .#ci` locally; recipients `ci_github`, whose

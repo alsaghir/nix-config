@@ -37,6 +37,7 @@ jobs:
       SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
       UPDATE_LOCK: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.update-lock) }}
       PUSH_CACHE: ${{ github.event_name != 'pull_request' }}
+      PRUNE_CACHE: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,5 +93,8 @@ jobs:
             args+=(--update-lock)
           elif [ "$PUSH_CACHE" = true ]; then
             args+=(--push)
+          fi
+          if [ "$PRUNE_CACHE" = true ]; then
+            args+=(--prune)
           fi
           nix run .#ci -- "${args[@]}"

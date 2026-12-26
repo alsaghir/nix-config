@@ -4,6 +4,7 @@
 #
 #   nix run .#ci                    check + build every host and user@host (nothing uploaded)
 #   nix run .#ci -- --push          ... then upload to the binary cache
+#   nix run .#ci -- --push --prune  ... then delete cached builds this revision doesn't use
 #   nix run .#ci -- --update-lock   update flake.lock, check, build, upload, then commit the
 #                                   lock and push it to main (the weekly job)
 #
@@ -14,8 +15,13 @@
 #
 # Upload filter: closure paths that are neither content-addressed (sources and other
 # fixed-output downloads; hosts substitute the built package instead) nor on
-# cache.nixos.org. Re-running resumes: paths already in the bucket are skipped.
+# cache.nixos.org, minus `vendorPackages`. Re-running resumes: paths already in the bucket
+# are skipped.
+#
+# --prune deletes for good, judging only by the revision it runs on, so CI passes it on main
+# only. Anything uploaded in the last 14 days stays, for hosts that haven't updated yet.
 {
+  lib,
   writeShellApplication,
   coreutils,
   curl,
@@ -28,6 +34,23 @@
 }:
 let
   cache = import ../lib/binary-cache.nix;
+
+  # Vendor binaries nixpkgs only unpacks: large to store, quick for a host to build from the
+  # vendor's download. One missing here is cached like any other path.
+  vendorPackages = [
+    "antigravity-cli"
+    "antigravity-ide"
+    "claude-code"
+    "cloudflare-warp"
+    "copilot-language-server"
+    "github-copilot-app"
+    "github-copilot-cli"
+    "microsoft-edge"
+    "nvidia-x11"
+    "slack"
+    "vscode"
+  ];
+  vendorPattern = "^/nix/store/[a-z0-9]{32}-(${lib.concatStringsSep "|" vendorPackages})-[0-9]";
 in
 writeShellApplication {
   name = "ci";
@@ -44,15 +67,17 @@ writeShellApplication {
   ];
   text = ''
     usage() {
-      echo "usage: nix run .#ci [-- --push | --update-lock]  (see ci/default.nix)"
+      echo "usage: nix run .#ci [-- [--push | --update-lock] [--prune]]  (see ci/default.nix)"
     }
 
     push=false
     update_lock=false
+    prune=false
     for arg in "$@"; do
       case "$arg" in
         --push) push=true ;;
         --update-lock) update_lock=true push=true ;;
+        --prune) prune=true push=true ;;
         -h | --help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
       esac
@@ -98,8 +123,9 @@ writeShellApplication {
         404) echo "$1" ;;
         *) echo "ci: cache.nixos.org answered $code for $1" >&2; exit 255 ;;
       esac' _)
-    mapfile -t upload < <(sort <<<"$missing" | sed '/^$/d')
-    echo "ci: uploading ''${#upload[@]} of ''${#candidates[@]} closure paths (the rest are on cache.nixos.org)"
+    mapfile -t wanted < <(sort <<<"$missing" | sed '/^$/d' | grep -vE '${vendorPattern}' || true)
+    upload=("''${wanted[@]}")
+    echo "ci: caching ''${#wanted[@]} of ''${#candidates[@]} closure paths (the rest are on cache.nixos.org or vendor binaries)"
 
     if [ "''${#upload[@]}" -gt 0 ]; then
       secrets=$(sops decrypt --output-type json .github/secrets.yaml)
@@ -151,6 +177,31 @@ writeShellApplication {
 
     if $update_lock; then
       git push origin HEAD:main
+    fi
+
+    if $prune; then
+      if [ "''${#wanted[@]}" -eq 0 ]; then
+        echo "ci: no path to keep, refusing to empty the cache" >&2
+        exit 1
+      fi
+      # B2's own API: a delete through its S3 API only hides the file, which still uses storage.
+      export RCLONE_CONFIG_B2PRUNE_TYPE=b2 RCLONE_CONFIG_B2PRUNE_HARD_DELETE=true \
+        RCLONE_CONFIG_B2PRUNE_ACCOUNT="$AWS_ACCESS_KEY_ID" \
+        RCLONE_CONFIG_B2PRUNE_KEY="$AWS_SECRET_ACCESS_KEY"
+      prune_bucket=b2prune:${cache.bucket}
+
+      # Narinfos before NARs, so the bucket never advertises a missing NAR.
+      { for p in "''${wanted[@]}"; do
+        echo "- /$(basename "$p" | cut -c1-32).narinfo"; done
+        printf '%s\n' '+ /*.narinfo' '- *'; } >"$work/prune-narinfos"
+      rclone delete -v --min-age 14d --filter-from "$work/prune-narinfos" "$prune_bucket"
+
+      # Paths can share a NAR: keep every one a remaining narinfo names.
+      rclone copy --include '/*.narinfo' "$bucket" "$work/remaining"
+      sed -n 's|^URL: |- /|p' "$work/remaining"/*.narinfo >"$work/prune-nars"
+      printf '%s\n' '+ /nar/**' '- *' >>"$work/prune-nars"
+      rclone delete -v --min-age 14d --filter-from "$work/prune-nars" "$prune_bucket"
+      rclone size "$prune_bucket"
     fi
   '';
 }
