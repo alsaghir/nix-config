@@ -19,8 +19,9 @@
 # Re-running resumes: paths already in the bucket are skipped.
 #
 # --prune deletes for good, judging only by the revision it runs on, so CI passes it on main
-# only. Anything uploaded in the last 7 days stays, for hosts that haven't updated yet, except
-# `vendorPackages`, which go at once.
+# only. Anything uploaded in the last 7 days stays, for hosts that haven't updated yet. It
+# downloads every remaining narinfo, and B2 allows 2,500 downloads a day (Class B
+# transactions, shared with the hosts), so CI runs it weekly, not on every push.
 {
   lib,
   stdenv,
@@ -159,6 +160,8 @@ writeShellApplication {
       export RCLONE_CONFIG_B2_TYPE=s3 RCLONE_CONFIG_B2_PROVIDER=Other \
         RCLONE_CONFIG_B2_ENV_AUTH=true RCLONE_CONFIG_B2_NO_CHECK_BUCKET=true \
         RCLONE_CONFIG_B2_ENDPOINT=${cache.endpoint} RCLONE_CONFIG_B2_REGION=${cache.region}
+      # The check after each upload counts as a download; B2 already verifies the checksum.
+      export RCLONE_CONFIG_B2_NO_HEAD=true
       bucket=b2:${cache.bucket}
     fi
 
@@ -213,31 +216,17 @@ writeShellApplication {
         RCLONE_CONFIG_B2PRUNE_KEY="$AWS_SECRET_ACCESS_KEY"
       prune_bucket=b2prune:${cache.bucket}
 
-      # Vendor packages are recognised by the store path inside each narinfo, which also finds
-      # versions this revision no longer has.
-      mkdir "$work/narinfos"
-      rclone copy --include '/*.narinfo' "$prune_bucket" "$work/narinfos"
-      (cd "$work/narinfos" && grep -rlE '^StorePath: ${vendorPattern}' . || true) |
-        sed 's|^\./||' >"$work/vendor-narinfos"
-
       # Narinfos before NARs, so the bucket never advertises a missing NAR.
-      if [ -s "$work/vendor-narinfos" ]; then
-        rclone delete -v --files-from "$work/vendor-narinfos" "$prune_bucket"
-      fi
       { for p in "''${wanted[@]}"; do
         echo "- /$(basename "$p" | cut -c1-32).narinfo"; done
         printf '%s\n' '+ /*.narinfo' '- *'; } >"$work/prune-narinfos"
       rclone delete -v --min-age 7d --filter-from "$work/prune-narinfos" "$prune_bucket"
 
       # Paths can share a NAR: keep every one a remaining narinfo names.
-      nar_urls() { (cd "$work/narinfos" && xargs -r sed -n 's|^URL: ||p') | sort -u; }
-      rclone lsf --files-only --include '/*.narinfo' "$prune_bucket" >"$work/kept-narinfos"
-      nar_urls <"$work/kept-narinfos" >"$work/kept-nars"
-      nar_urls <"$work/vendor-narinfos" | comm -23 - "$work/kept-nars" >"$work/vendor-nars"
-      if [ -s "$work/vendor-nars" ]; then
-        rclone delete -v --files-from "$work/vendor-nars" "$prune_bucket"
-      fi
-      { sed 's|^|- /|' "$work/kept-nars"; printf '%s\n' '+ /nar/**' '- *'; } >"$work/prune-nars"
+      mkdir "$work/narinfos"
+      rclone copy --include '/*.narinfo' "$prune_bucket" "$work/narinfos"
+      { find "$work/narinfos" -name '*.narinfo' -exec sed -n 's|^URL: |- /|p' {} + | sort -u
+        printf '%s\n' '+ /nar/**' '- *'; } >"$work/prune-nars"
       rclone delete -v --min-age 7d --filter-from "$work/prune-nars" "$prune_bucket"
       rclone size "$prune_bucket"
     fi

@@ -30,8 +30,8 @@ nix run .#ci -- --update-lock    # the weekly job: update lock and pkgs, build, 
 
 The cache holds only closure paths that are not on the upstream caches, are not sources, are at
 least 64 KiB and are not repackaged vendor binaries (`vendorPackages` in `ci/default.nix`);
-hosts build the small and vendor ones themselves. After each run on `main`, CI deletes builds
-older than 7 days that `main` no longer uses, and vendor packages whatever their age.
+hosts build the small and vendor ones themselves. Weekly, CI deletes builds older
+than 7 days that `main` no longer uses.
 
 Secrets, all in sops:
 
