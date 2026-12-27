@@ -1,13 +1,18 @@
 # Baseline of every NixOS host: boot, Nix daemon settings and caches, shell, git.
 # Garbage collection is nh's (programs.nh.clean in home/cli.nix).
 { pkgs, ... }:
+let
+  upstreamCaches = import ../../lib/upstream-caches.nix;
+in
 {
   boot.tmp.cleanOnBoot = true;
   boot.tmp.useTmpfs = true;
 
   nix.settings = {
     eval-cache = true;
-    narinfo-cache-negative-ttl = 0;
+    # How long "not in this cache" is remembered: long enough not to ask B2 for the same
+    # missing paths on every rebuild, short enough to pick up fresh CI uploads.
+    narinfo-cache-negative-ttl = 300;
     connect-timeout = 2; # was 15; keeps offline LAN substituters from stalling builds
     stalled-download-timeout = 30; # was 300: a dropped request costs 30 s, not 5 min
     download-attempts = 3; # was 5
@@ -20,16 +25,8 @@
     keep-derivations = true; # Better caching/debugging
     keep-outputs = true;
     # Keep build outputs referenced
-    substituters = [
-      "https://cache.nixos.org"
-      "https://nix-community.cachix.org"
-      "https://numtide.cachix.org"
-    ];
-    trusted-public-keys = [
-      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-      "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigyw8lox0="
-    ];
+    substituters = builtins.attrNames upstreamCaches;
+    trusted-public-keys = builtins.attrValues upstreamCaches;
     max-jobs = "auto";
     cores = 0;
   };

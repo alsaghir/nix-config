@@ -46,7 +46,7 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           # One build at a time: each already uses every core, and several large Rust builds
-          # at once can exhaust the runner's memory. `fallback`: build what B2 fails to serve.
+          # at once can exhaust the runner's memory. `fallback`: build what a cache can't serve.
           extra_nix_config: |
             max-jobs = 1
             fallback = true
@@ -64,24 +64,15 @@ jobs:
           ( umask 077; printf 'https://x-access-token:%s@github.com\n' "$token" > ~/.git-credentials )
           git config --global credential.https://github.com.helper store
 
-      # Reuse what earlier runs uploaded. The bucket is private and the daemon does the
-      # downloading, so it gets the key, as on the hosts (nixos/core/binary-cache.nix).
-      - name: Read from the binary cache
+      # Not the B2 cache: reading it on every run uses up its daily download cap, which the
+      # hosts and the upload below need.
+      - name: Use the upstream caches
         run: |
-          rev=$(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.rev' flake.lock)
-          secrets=$(nix shell "github:NixOS/nixpkgs/$rev#sops" -c \
-            sops decrypt --output-type json .github/secrets.yaml)
-          url=$(nix eval --raw --file lib/binary-cache.nix url)
-          public_key=$(nix eval --raw --file lib/binary-cache.nix publicKey)
-          sudo install -m 600 /dev/null /etc/nix/b2.env
-          jq -r '"AWS_ACCESS_KEY_ID=\(.b2_key_id)\nAWS_SECRET_ACCESS_KEY=\(.b2_application_key)"' \
-            <<<"$secrets" | sudo tee /etc/nix/b2.env >/dev/null
-          printf 'extra-substituters = %s\nextra-trusted-public-keys = %s\n' \
-            "$url&priority=60" "$public_key" | sudo tee -a /etc/nix/nix.conf >/dev/null
-          sudo mkdir -p /etc/systemd/system/nix-daemon.service.d
-          printf '[Service]\nEnvironmentFile=/etc/nix/b2.env\n' |
-            sudo tee /etc/systemd/system/nix-daemon.service.d/b2.conf >/dev/null
-          sudo systemctl daemon-reload
+          # shellcheck disable=SC2016 # ${...} is Nix's
+          conf=$(nix eval --raw --file lib/upstream-caches.nix --apply 'caches:
+            "substituters = ${toString (builtins.attrNames caches)}\n"
+            + "trusted-public-keys = ${toString (builtins.attrValues caches)}"')
+          printf '%s\n' "$conf" | sudo tee -a /etc/nix/nix.conf >/dev/null
           sudo systemctl restart nix-daemon.service
 
       - name: Run ci

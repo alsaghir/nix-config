@@ -5,10 +5,12 @@ Git (flakes only see tracked files).
 
 ## Update inputs
 
-CI (`.github/workflows/build.yml`, running `nix run .#ci`) updates `flake.lock` every
-Saturday, builds every host and `user@host`, uploads what is not on cache.nixos.org to the
-binary cache (private Backblaze B2 bucket, `nixos/core/binary-cache.nix`), and only then
-commits the lock to `main`. Hosts download those builds instead of compiling them:
+Every Saturday, CI (`.github/workflows/build.yml`, running `nix run .#ci`) updates `flake.lock`
+and the packages in `pkgs/` (one that fails to update or build keeps its version, with a
+warning). It builds every host and `user@host`, uploads what the upstream caches
+(`lib/upstream-caches.nix`) lack to the binary cache (private Backblaze B2 bucket,
+`nixos/core/binary-cache.nix`), and only then pushes the updates to `main`. Hosts download
+those builds instead of compiling them:
 
 ```bash
 git pull --ff-only          # just update
@@ -16,20 +18,21 @@ nh os switch                # just rebuild
 ```
 
 A local `nix flake update` (`just update-local`) gives a lock CI has not built, so
-everything not on cache.nixos.org is built locally. Run the workflow manually with
+everything not on the upstream caches is built locally. Run the workflow manually with
 `gh workflow run build -f update-lock=true`, or run the same pipeline locally (e.g. during a
 GitHub outage; usage in `ci/default.nix`):
 
 ```bash
 nix run .#ci                     # check + build everything, upload nothing
 nix run .#ci -- --push           # ... and upload to the cache
-nix run .#ci -- --update-lock    # the weekly job: update lock, build, upload, commit + push
+nix run .#ci -- --update-lock    # the weekly job: update lock and pkgs, build, upload, push
 ```
 
-The cache holds only closure paths that are not on cache.nixos.org, are not sources and are
-not repackaged vendor binaries (`vendorPackages` in `ci/default.nix`); hosts build those from
-the vendor's download. After each run on `main`, CI deletes builds older than 14 days that
-`main` no longer uses.
+The cache holds only closure paths that are not on the upstream caches, are not sources, are at
+least 64 KiB and are not repackaged vendor binaries (`vendorPackages` in `ci/default.nix`);
+hosts build the small and vendor ones themselves. After each run on `main`, CI deletes builds
+older than 7 days that `main` no longer uses, and vendor packages whatever their age.
+
 Secrets, all in sops:
 
 - `.github/secrets.yaml` (CI, and `nix run .#ci` locally; recipients `ci_github`, whose
