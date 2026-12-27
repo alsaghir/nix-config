@@ -79,49 +79,8 @@
         effects.desktopSwitching.navigationWrapping = true;
       };
 
-      panels = [
-        {
-          location = "right";
-          screen = [
-            0
-            1
-          ]; # Use "all" for all monitors
-          lengthMode = "fit";
-          # https://nix-community.github.io/plasma-manager/options.xhtml#opt-programs.plasma.panels._.widgets
-          widgets = [
-            { kickerdash = { }; }
-            {
-              pager.general = {
-                showApplicationIconsOnWindowOutlines = true;
-                navigationWrapsAround = true;
-              };
-            }
-            { iconTasks = { }; }
-            "org.kde.plasma.marginsseparator"
-            { systemTray = { }; }
-            "org.kde.plasma.showdesktop"
-          ];
-        }
-
-        {
-          location = "top";
-          screen = [
-            0
-          ]; # Use "all" for all monitors
-          lengthMode = "fit";
-          alignment = "left";
-          hiding = "windowsgobelow";
-          # https://nix-community.github.io/plasma-manager/options.xhtml#opt-programs.plasma.panels._.widgets
-          widgets = [
-            {
-              digitalClock = {
-                time.format = "12h";
-                date.position = "besideTime";
-              };
-            }
-          ];
-        }
-      ];
+      # No `panels`: they are arranged in the Plasma UI. plasma-manager recreates declared ones
+      # whenever any of its desktop scripts changes, e.g. the wallpaper store path above.
 
       input.keyboard = {
         layouts = [
