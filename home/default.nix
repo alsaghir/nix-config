@@ -23,6 +23,7 @@
     ./git.nix
     ./lan-cache.nix
     ./lazyvim.nix
+    ./rust.nix
     ./ssh.nix
     ./ssh-keys.nix
     ./desktop/common.nix

@@ -25,6 +25,7 @@ in
   nixConfig = {
     cli.enable = true;
     dev.enable = true;
+    rust.enable = true;
     lazyvim.enable = true;
     ssh.enable = true;
     git = {
