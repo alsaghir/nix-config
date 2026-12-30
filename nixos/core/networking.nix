@@ -42,6 +42,8 @@
     75.2.60.5 protondb.com
     75.2.60.5 search.nixos.org
     75.2.60.5 status.nixos.org
+    75.2.60.5 tokio.rs
     75.2.60.5 www.protondb.com
+    75.2.60.5 www.tokio.rs
   '';
 }
