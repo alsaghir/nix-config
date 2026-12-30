@@ -38,7 +38,7 @@
     # Scrollable niri-style KWin tiling script + C++ clipping/focus effects (installed at NixOS
     # level so KWin finds its Qt plugins on QT_PLUGIN_PATH; off until toggled via `kiri-mode`).
     kiri = {
-      url = "github:SeniorMatt/kiri";
+      url = "gitlab:SeniorMatthew/kiri";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
