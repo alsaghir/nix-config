@@ -4,7 +4,9 @@
 
   inputs = {
     # System
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Shallow git, not a tarball: some networks (VPN) cut off the 55 MB GitHub tarball. The other
+    # inputs are under 2 MB. Same content hash either way.
+    nixpkgs.url = "git+https://github.com/NixOS/nixpkgs?ref=nixos-unstable&shallow=1";
 
     home-manager = {
       url = "github:nix-community/home-manager";
