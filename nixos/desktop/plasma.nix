@@ -12,6 +12,7 @@
 {
   config,
   lib,
+  options,
   pkgs,
   ...
 }:
@@ -61,7 +62,20 @@ in
 
         # Installs Kiri's KWin script and C++ effects into the system QT_PLUGIN_PATH so KWin
         # loads the per-monitor clipping effect; stays off until toggled via `kiri-mode toggle`.
-        programs.kiri.enable = true;
+        programs.kiri = {
+          enable = true;
+          # Workaround: onColumnRemoved never clamps scrollX when closing the rightmost column
+          # under LazyScroller ("Scroll only as needed"), leaving empty desktop space on the
+          # right until the next scroll/click. Drop once fixed upstream in SeniorMatthew/kiri.
+          package = options.programs.kiri.package.default.overrideAttrs (old: {
+            postInstall = (old.postInstall or "") + ''
+              substituteInPlace "$out/share/kwin/scripts/kiri/contents/code/main.js" \
+                --replace-fail \
+                  'this.desktop.setScroll(returnTo.scrollX, false);' \
+                  'this.desktop.setScroll(returnTo.scrollX, false); } else { this.desktop.setScroll(this.desktop.getScrollX(), false);'
+            '';
+          });
+        };
 
         # Temporary workaround for NixOS/nixpkgs#126590 (long XDG_DATA_DIRS slowing down Plasma/Qt);
         # drop once fixed upstream. pruneProfiles stays false because HM is standalone (~/.nix-profile).

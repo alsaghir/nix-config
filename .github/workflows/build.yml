@@ -41,6 +41,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history, so self.rev (system.configurationRevision) matches a local clone
+          # Avoid a repo-local github.com extraheader, which overrides ~/.git-credentials when
+          # `nix flake update` runs `git ls-remote` for private inputs from inside this repo.
+          persist-credentials: false
 
       - uses: cachix/install-nix-action@v31
         with:
@@ -50,17 +53,26 @@ jobs:
             max-jobs = 1
             fallback = true
 
-      # Private git+https input (ai-rules): Nix fetches it with the git CLI, which reads a
-      # read-only fine-grained token (`ai_rules_token`, Contents: read on ai-rules) from
-      # .github/secrets.yaml, via sops from the locked nixpkgs (the flake itself cannot be
-      # evaluated before this). Ephemeral runner: the token file dies with it.
-      - name: GitHub token for private inputs
+      # Per-repo GitHub credentials (useHttpPath): `ai_rules_token` (Contents: read on ai-rules,
+      # decrypted from .github/secrets.yaml via sops from the locked nixpkgs) for the private
+      # flake input, and GITHUB_TOKEN for pushing updates back to this repo. Ephemeral runner:
+      # the credentials file dies with it.
+      - name: GitHub tokens for git
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           rev=$(jq -r '.nodes[.nodes.root.inputs.nixpkgs].locked.rev' flake.lock)
           token=$(nix shell "github:NixOS/nixpkgs/$rev#sops" -c \
             sops decrypt --extract '["ai_rules_token"]' .github/secrets.yaml)
           echo "::add-mask::$token"
-          ( umask 077; printf 'https://x-access-token:%s@github.com\n' "$token" > ~/.git-credentials )
+          (
+            umask 077
+            printf 'https://x-access-token:%s@github.com/alsaghir/ai-rules.git\n' "$token"
+            printf 'https://x-access-token:%s@github.com/alsaghir/ai-rules\n' "$token"
+            printf 'https://x-access-token:%s@github.com/%s\n' "$GITHUB_TOKEN" "$GITHUB_REPOSITORY"
+            printf 'https://x-access-token:%s@github.com/%s.git\n' "$GITHUB_TOKEN" "$GITHUB_REPOSITORY"
+          ) > ~/.git-credentials
+          git config --global credential.https://github.com.useHttpPath true
           git config --global credential.https://github.com.helper store
 
       # Not the B2 cache: reading it on every run uses up its daily download cap, which the
